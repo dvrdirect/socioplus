@@ -116,8 +116,19 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* 2.3 Qué es SocioPlus */}
+        <section className="landing-section" id="que-es" aria-labelledby="que-es-titulo">
+          <h2 id="que-es-titulo">Qué es SocioPlus</h2>
+          <p>
+            SocioPlus es una herramienta independiente que sigue tu recompensa y te dice si tu
+            membresía se paga sola. Registra tus tickets por foto o con el XML de tu factura
+            y ve, en tiempo real, cuánto llevas acumulado y cuánto te falta para recuperar
+            tu membresía.
+          </p>
+        </section>
+
         {/* 2.3 Tres beneficios */}
-        <section className="landing-section" id="que-es" aria-labelledby="beneficios-titulo">
+        <section className="landing-section" aria-labelledby="beneficios-titulo">
           <h2 id="beneficios-titulo">Lo que obtienes con SocioPlus</h2>
           <div className="benefit-grid">
             <div className="card">
