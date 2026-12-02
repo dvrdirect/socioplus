@@ -117,14 +117,46 @@ export default function Landing() {
         </section>
 
         {/* 2.3 Qué es SocioPlus */}
-        <section className="landing-section" id="que-es" aria-labelledby="que-es-titulo">
-          <h2 id="que-es-titulo">Qué es SocioPlus</h2>
-          <p>
-            SocioPlus es una herramienta independiente que sigue tu recompensa y te dice si tu
-            membresía se paga sola. Registra tus tickets por foto o con el XML de tu factura
-            y ve, en tiempo real, cuánto llevas acumulado y cuánto te falta para recuperar
-            tu membresía.
-          </p>
+        <section className="landing-section que-es" id="que-es" aria-labelledby="que-es-titulo">
+          <div className="que-es-inner">
+            <h2 id="que-es-titulo">Qué es SocioPlus</h2>
+            <p className="que-es-def">
+              Una herramienta independiente que sigue tu recompensa y te dice{' '}
+              <span className="que-es-def-hl">si tu membresía se paga sola</span>.
+            </p>
+            <ol className="que-es-steps">
+              <li className="que-es-step">
+                <span className="que-es-num" aria-hidden="true">
+                  1
+                </span>
+                <div className="que-es-step-text">
+                  <h3>Registra tus compras</h3>
+                  <p>Sube la foto de tu ticket o el XML de tu factura.</p>
+                </div>
+              </li>
+              <li className="que-es-step">
+                <span className="que-es-num" aria-hidden="true">
+                  2
+                </span>
+                <div className="que-es-step-text">
+                  <h3>Mira cuánto llevas</h3>
+                  <p>Tu recompensa acumulada se actualiza en tiempo real.</p>
+                </div>
+              </li>
+              <li className="que-es-step">
+                <span className="que-es-num" aria-hidden="true">
+                  3
+                </span>
+                <div className="que-es-step-text">
+                  <h3>Sabe cuánto te falta</h3>
+                  <p>Te mostramos lo que falta para recuperar tu membresía.</p>
+                </div>
+              </li>
+            </ol>
+            <a className="btn que-es-cta" href="#">
+              Registrar un ticket
+            </a>
+          </div>
         </section>
 
         {/* 2.3 Tres beneficios */}

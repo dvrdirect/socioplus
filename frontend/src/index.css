@@ -1735,6 +1735,128 @@ details.details-box ul {
   outline-offset: 2px;
 }
 
+/* Qué es SocioPlus: sección oscura (paleta de referencia de la tarea).
+   Los colores especificados solo cumplen 4.5:1 sobre fondo oscuro, verificado
+   por cálculo: #C5D3E6 da 11.54:1 sobre #0A1A2D y 9.69:1 sobre #12284A;
+   blanco da 17.52:1 sobre #0A1A2D; #0D1B2E sobre #5AA9E6 da 6.80:1.
+   (En fondo claro #C5D3E6 da 1.42:1: no cumple.) */
+.que-es {
+  background: #0a1a2d;
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .que-es {
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+  }
+}
+
+.que-es-inner {
+  max-width: 720px;
+}
+
+.que-es h2 {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+  .que-es h2 {
+    font-size: 1.625rem;
+  }
+}
+
+.que-es-def {
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: #c5d3e6;
+  max-width: 60ch;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 480px) {
+  .que-es-def {
+    font-size: 1rem;
+  }
+}
+
+.que-es-def-hl {
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.que-es-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.que-es-step {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  column-gap: 14px;
+  align-items: start;
+  background: #12284a;
+  border: 1px solid #2d4a70;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.que-es-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #5aa9e6;
+  color: #0d1b2e;
+  font-weight: 800;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.que-es-step-text h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 2px;
+}
+
+.que-es-step-text p {
+  font-size: 0.9375rem;
+  color: #c5d3e6;
+  max-width: 55ch;
+  margin: 0;
+}
+
+.que-es-cta {
+  background: #5aa9e6;
+  color: #0d1b2e;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 10px;
+  padding: 12px 22px;
+  margin-top: 24px;
+}
+
+.que-es-cta:hover,
+.que-es-cta:active {
+  background: #5aa9e6;
+}
+
+.que-es-cta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .faq-list details {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
