@@ -1,43 +1,38 @@
-/* Barra de progreso con marcadores de meta.
-   Props: value, max, markers [{ value, label }], label (aria). */
-export default function ProgressBar({ value, max, markers = [], label }) {
+import MilestoneIcon from './MilestoneIcon.jsx';
+
+/* Barra de progreso solo gráfica, con nodos de hito (rediseño dic 2026).
+   Sin texto ni escala: la información vive en la lista de hitos que la
+   acompaña. Props: value, max, nodes [{ value, achieved }], label (nombre
+   accesible), valuetext (valor leído por el lector de pantalla),
+   tone: 'light' (tarjetas claras, relleno azul) o 'hero' (tarjeta oscura
+   de recompensa, relleno rosa). Los nodos son decorativos. */
+export default function ProgressBar({ value, max, nodes = [], label, valuetext, tone = 'light' }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div>
+    <div className="progress-wrap">
       <div
-        className="progress"
+        className={`progress${tone === 'hero' ? ' progress--hero' : ''}`}
         role="progressbar"
-        aria-label={label}
-        aria-valuenow={Math.round(value)}
         aria-valuemin={0}
         aria-valuemax={max}
+        aria-valuenow={Math.round(value)}
+        aria-valuetext={valuetext}
+        aria-label={label}
       >
         <div className="progress-fill" style={{ width: `${pct}%` }} />
-        {markers.map((m) => {
-          const mpct = Math.max(0, Math.min(100, (m.value / max) * 100));
+        {nodes.map((n) => {
+          const npct = Math.max(0, Math.min(100, (n.value / max) * 100));
           return (
             <span
-              key={m.value}
-              className="progress-marker"
-              style={{ left: `${mpct}%` }}
-              title={m.label}
+              key={n.value}
+              className={`progress-node ${n.achieved ? 'progress-node--done' : 'progress-node--todo'}`}
+              style={{ left: `${npct}%` }}
+              aria-hidden="true"
             >
-              <span
-                className="progress-marker-label"
-                style={{
-                  left: '0',
-                  transform: mpct >= 95 ? 'translateX(-100%)' : 'translateX(-50%)'
-                }}
-              >
-                {m.label}
-              </span>
+              <MilestoneIcon achieved={n.achieved} />
             </span>
           );
         })}
-      </div>
-      <div className="progress-scale" aria-hidden="true">
-        <span>$0</span>
-        <span>${max.toLocaleString('es-MX')}</span>
       </div>
     </div>
   );

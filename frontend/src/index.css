@@ -371,128 +371,6 @@ button:disabled,
   color: var(--color-hero-muted);
 }
 
-/* La barra no lleva texto: solo el relleno y dos nodos con icono. El
-   margen lateral evita que el nodo final se salga de la tarjeta. */
-.hero-progress-wrap {
-  margin: 0 14px;
-}
-
-.hero-progress {
-  position: relative;
-  height: 12px;
-  background: var(--color-hero-track);
-  border: 1px solid var(--color-hero-line);
-  border-radius: var(--radius-full);
-}
-
-.hero-progress-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  background: var(--color-hero-accent);
-  border-radius: var(--radius-full);
-}
-
-.hero-node {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 3px solid var(--color-hero-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
-
-.hero-node svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.hero-node--done {
-  background: var(--color-hero-accent);
-}
-
-.hero-node--todo {
-  background: var(--color-hero-track);
-  box-shadow: 0 0 0 1px var(--color-hero-line);
-}
-
-.hero-milestones {
-  list-style: none;
-  margin: 28px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.hero-milestone {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  column-gap: 12px;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-
-.hero-milestone-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  flex: none;
-}
-
-.hero-milestone-icon svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.hero-milestone-icon--done {
-  background: var(--color-hero-accent);
-}
-
-.hero-milestone-icon--todo {
-  background: var(--color-hero-track);
-  box-shadow: 0 0 0 1px var(--color-hero-line);
-}
-
-.hero-milestone-title {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1.35;
-  margin: 0;
-  color: var(--color-hero-text);
-}
-
-.hero-milestone-status {
-  font-size: 0.8125rem;
-  line-height: 1.35;
-  margin: 2px 0 0;
-  color: var(--color-hero-muted);
-}
-
-.hero-milestone-amount {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-hero-text);
-}
-
-.hero-milestone-amount--done {
-  color: var(--color-hero-accent);
-}
-
 .hero-footer {
   font-size: 0.875rem;
   line-height: 1.4;
@@ -646,44 +524,188 @@ button:disabled,
   border: 1px solid var(--color-border);
 }
 
+/* ---------- Barra de progreso (rediseño dic 2026) ---------- */
+/* La barra no lleva texto: solo el relleno y nodos con icono. La
+   información vive en la lista de hitos que la acompaña. El margen
+   lateral evita que el nodo final se salga de la tarjeta. */
+.progress-wrap {
+  margin: 12px 14px 0;
+}
+
 .progress {
   position: relative;
   height: 12px;
   background: var(--color-primary-tint);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  overflow: visible;
-  margin: var(--space-3) 0 var(--space-4);
 }
 
-.progress > .progress-fill {
-  height: 100%;
+.progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
   background: var(--color-primary);
   border-radius: var(--radius-full);
 }
 
-.progress-marker {
+.progress-node {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  background: var(--color-reward);
-}
-
-.progress-marker-label {
-  position: absolute;
-  top: 16px;
-  transform: translateX(-50%);
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.progress-scale {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--color-surface);
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress-node svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.progress-node--done {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.progress-node--todo {
+  background: var(--color-primary-tint);
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: var(--color-primary);
+}
+
+/* Tono héroe: tarjeta oscura de recompensa (relleno rosa). */
+.progress--hero {
+  background: var(--color-hero-track);
+  border-color: var(--color-hero-line);
+}
+
+.progress--hero .progress-fill {
+  background: var(--color-hero-accent);
+}
+
+.progress--hero .progress-node {
+  border-color: var(--color-hero-bg);
+}
+
+.progress--hero .progress-node--done {
+  background: var(--color-hero-accent);
+  color: #ffffff;
+}
+
+.progress--hero .progress-node--todo {
+  background: var(--color-hero-track);
+  box-shadow: 0 0 0 1px var(--color-hero-line);
+  color: #ffffff;
+}
+
+/* ---------- Lista de hitos ---------- */
+.milestones {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.milestone {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  background: var(--color-bg);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.milestone-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.milestone-icon svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.milestone-icon--done {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.milestone-icon--todo {
+  background: var(--color-primary-tint);
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: var(--color-primary);
+}
+
+.milestone-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.milestone-status {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  margin: 2px 0 0;
   color: var(--color-text-muted);
-  font-size: var(--text-small);
-  margin-top: 22px;
+}
+
+.milestone-amount {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.milestone-amount--done {
+  color: var(--color-primary);
+}
+
+/* Tono héroe: filas sobre la tarjeta oscura. */
+.milestones--hero .milestone {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.milestones--hero .milestone-icon--done {
+  background: var(--color-hero-accent);
+  color: #ffffff;
+}
+
+.milestones--hero .milestone-icon--todo {
+  background: var(--color-hero-track);
+  box-shadow: 0 0 0 1px var(--color-hero-line);
+  color: #ffffff;
+}
+
+.milestones--hero .milestone-title {
+  color: var(--color-hero-text);
+}
+
+.milestones--hero .milestone-status {
+  color: var(--color-hero-muted);
+}
+
+.milestones--hero .milestone-amount {
+  color: var(--color-hero-text);
+}
+
+.milestones--hero .milestone-amount--done {
+  color: var(--color-hero-accent);
 }
 
 /* ---------- Esqueletos y toast ---------- */

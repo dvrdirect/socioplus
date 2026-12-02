@@ -56,3 +56,12 @@ Daniel pidió rediseñar la tarjeta "Recompensa acumulada" con una especificaci�
 - Pastilla "Ejemplo ilustrativo" (morada #5A2A40 / #FFD3DC) solo con datos de demostración: la landing la pasa siempre (es un ejemplo) y el panel solo en modo demo — el texto del panel cambió de "Estimación general" a "Ejemplo ilustrativo" para unificar.
 - La barra genérica `ProgressBar.jsx` (marcadores con etiqueta, relleno azul) NO se tocó: la siguen usando la landing (punto de equilibrio) y el simulador. La barra de la tarjeta vive dentro de RewardCard.jsx. La clase `.chip-reward` quedó sin uso y se eliminó del CSS.
 - Contrastes verificados por cálculo: atenuado 9.00:1, rosa 5.52:1, blanco 15.07:1, pastilla 8.48:1 (todos ≥ 4.5:1).
+
+## Rediseño aplicado al simulador (2 dic 2026)
+
+Daniel: "solo falto modificarlo en el simulador". La barra del simulador usaba el ProgressBar viejo (etiquetas sobre la barra y escala "$0 – $60,000"). Se unificó el diseño:
+
+- **ProgressBar.jsx reescrito**: una sola barra para todo el sitio, sin texto ni escala, con nodos de hito (palomita/bandera) y `tone` claro u héroe. `nodes: [{ value, achieved }]`, `label` (nombre accesible) y `valuetext`. Los iconos se comparten vía `MilestoneIcon.jsx` nuevo.
+- **Tono claro** (tarjetas claras, relleno azul según la regla de la paleta C): riel azul pálido con borde, relleno azul #005DAA, nodo cumplido azul con palomita blanca, nodo pendiente riel claro con anillo y bandera azul. La lista de hitos usa filas con fondo del color de fondo de página, título en texto, estado en atenuado e importe cumplido en azul.
+- **Tono héroe**: el mismo componente con los tokens oscuros; RewardCard.jsx ahora usa `<ProgressBar tone="hero">` y la lista genérica `.milestones.milestones--hero`. Se eliminaron las clases `.hero-progress*` y `.hero-milestone*` (duplicadas) y las viejas `.progress-marker*` / `.progress-scale`.
+- **Simulador**: hitos $30,000 ("Cubres la diferencia de $600" / "Cubierta" o "Faltan $X al año") y $60,000 ("Recuperas los $1,200" / "Recuperada" o "Faltan $X al año"), con la lista debajo de la barra. El veredicto se acortó a lo que la lista no dice (el equivalente mensual: "Te faltan unos $X al mes…") y sigue siendo la región aria-live. La barra de punto de equilibrio de la landing usa el mismo componente, así que también quedó con nodos (dos palomitas, sin etiquetas); el párrafo que la acompaña sigue explicando los $30,000/$60,000.

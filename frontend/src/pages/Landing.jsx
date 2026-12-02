@@ -163,9 +163,10 @@ export default function Landing() {
               value={60000}
               max={60000}
               label="Gasto anual neto de $0 a $60,000"
-              markers={[
-                { value: 30000, label: 'Cubres la diferencia de $600' },
-                { value: 60000, label: 'Recuperas los $1,200' }
+              valuetext="$60,000 de $60,000 al año"
+              nodes={[
+                { value: 30000, achieved: true },
+                { value: 60000, achieved: true }
               ]}
             />
             <p>
