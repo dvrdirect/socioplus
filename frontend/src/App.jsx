@@ -67,7 +67,7 @@ function AppShell({ children }) {
       <header className="app-header">
         <div className="app-header-inner">
           <Link to={token ? '/panel' : '/'} className="logo" aria-label="SocioPlus, ir al inicio">
-            <Logo />
+            <Logo expandable />
           </Link>
           <nav className="app-nav" aria-label="Principal">
             <NavLink to="/panel">Panel</NavLink>

@@ -63,9 +63,10 @@ export default function Landing() {
         <div className="landing-header-inner">
           <Logo />
           <nav className="landing-nav" aria-label="Secciones">
+            <a href="#que-es">Qué es SocioPlus</a>
             <a href="#como-funciona">Cómo funciona</a>
             <a href="#planes">Planes</a>
-            <a href="#preguntas">Preguntas</a>
+            <a href="#preguntas">FAQ</a>
           </nav>
           <div className="landing-actions">
             {loggedIn ? (
@@ -116,7 +117,7 @@ export default function Landing() {
         </section>
 
         {/* 2.3 Tres beneficios */}
-        <section className="landing-section" aria-labelledby="beneficios-titulo">
+        <section className="landing-section" id="que-es" aria-labelledby="beneficios-titulo">
           <h2 id="beneficios-titulo">Lo que obtienes con SocioPlus</h2>
           <div className="benefit-grid">
             <div className="card">

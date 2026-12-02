@@ -4,7 +4,9 @@
    el tema del sistema (prefers-color-scheme), igual que el resto de la
    app. El kit completo (símbolo, vertical, app, grises, negro, blanco)
    vive en public/logos/. Las rutas respetan la base de Vite
-   ('/socioplus/' en GitHub Pages, '/' en desarrollo). */
+   ('/socioplus/' en GitHub Pages, '/' en desarrollo).
+   Con expandable, el nav muestra solo el icono y al pasar el cursor
+   (o al enfocar el enlace) despliega el logo completo con animación. */
 const BASE = import.meta.env.BASE_URL;
 
 const VARIANTS = {
@@ -19,28 +21,56 @@ const VARIANTS = {
     dark: 'logo-vertical-color-reverso.svg',
     width: 360,
     height: 182
+  },
+  icon: {
+    light: 'simbolo-color.svg',
+    dark: 'simbolo-color-reverso.svg',
+    width: 100,
+    height: 100
   }
 };
 
-export default function Logo({ variant = 'horizontal', className = '' }) {
-  const v = VARIANTS[variant] || VARIANTS.horizontal;
+/* Par claro/oscuro de una misma variante: solo uno de los dos se
+   muestra, según el tema del sistema (ver .logo-light/.logo-dark). */
+function ThemedPair({ variant, alt }) {
   return (
-    <span className={`logo-img logo-img--${variant} ${className}`}>
+    <>
       <img
         className="logo-light"
-        src={`${BASE}logos/${v.light}`}
-        width={v.width}
-        height={v.height}
-        alt="SocioPlus"
+        src={`${BASE}logos/${variant.light}`}
+        width={variant.width}
+        height={variant.height}
+        alt={alt}
       />
       <img
         className="logo-dark"
-        src={`${BASE}logos/${v.dark}`}
-        width={v.width}
-        height={v.height}
+        src={`${BASE}logos/${variant.dark}`}
+        width={variant.width}
+        height={variant.height}
         alt=""
         aria-hidden="true"
       />
+    </>
+  );
+}
+
+export default function Logo({ variant = 'horizontal', expandable = false, className = '' }) {
+  const v = VARIANTS[variant] || VARIANTS.horizontal;
+  if (expandable) {
+    return (
+      <span className={`logo-img logo-img--expandable ${className}`}>
+        <span className="logo-icon">
+          <ThemedPair variant={VARIANTS.icon} alt="SocioPlus" />
+        </span>
+        <span className="logo-expand" aria-hidden="true">
+          <ThemedPair variant={v} alt="" />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className={`logo-img logo-img--${variant} ${className}`}>
+      <ThemedPair variant={v} alt="SocioPlus" />
     </span>
   );
 }
