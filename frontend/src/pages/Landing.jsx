@@ -1,14 +1,7 @@
 import { Link } from 'react-router-dom';
 import RewardCard from '../components/RewardCard.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
-
-function Logo() {
-  return (
-    <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
-      Socio<span className="logo-plus">Plus</span>
-    </Link>
-  );
-}
+import Logo from '../components/Logo.jsx';
 
 const ICON_RECEIPT = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

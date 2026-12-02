@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
 import Notice from '../components/Notice.jsx';
+import Logo from '../components/Logo.jsx';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
 // En producción, este bloque se elimina al compilar.
@@ -177,7 +178,7 @@ export default function Login() {
           <Link to="/">← Volver al inicio</Link>
         </p>
         <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
-          Socio<span className="logo-plus">Plus</span>
+          <Logo variant="vertical" />
         </Link>
         <h1>{mode === 'register' ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
         <p className="muted">Entra con tu cuenta para llevar el control de tu membresía.</p>

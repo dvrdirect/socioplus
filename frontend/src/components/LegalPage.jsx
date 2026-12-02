@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Logo from './Logo.jsx';
 
 /* Plantilla compartida de las pantallas legales: índice, resumen en
    lenguaje sencillo, secciones numeradas y botón para volver arriba.
@@ -19,7 +20,7 @@ export default function LegalPage({ title, summaryPoints, sections, crossLink })
       <header className="landing-header">
         <div className="landing-header-inner">
           <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
-            Socio<span className="logo-plus">Plus</span>
+            <Logo />
           </Link>
           <div className="landing-actions">
             <Link className="btn btn-secondary" to="/login">

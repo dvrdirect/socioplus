@@ -809,16 +809,38 @@ button:disabled,
 }
 
 .logo {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.25rem;
-  color: var(--color-navy);
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
-  letter-spacing: -0.01em;
 }
 
-.logo .logo-plus {
-  color: var(--color-reward);
+/* Logotipo SVG: versión a color en modo claro y reverso en modo oscuro. */
+.logo-img {
+  display: inline-flex;
+}
+
+.logo-img img {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+
+.logo-img--vertical img {
+  height: 88px;
+}
+
+.logo-img .logo-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .logo-img .logo-light {
+    display: none;
+  }
+
+  .logo-img .logo-dark {
+    display: block;
+  }
 }
 
 .app-nav {
@@ -986,10 +1008,6 @@ button:disabled,
 .auth-card {
   width: 100%;
   max-width: 440px;
-}
-
-.auth-card .logo {
-  font-size: 1.5rem;
 }
 
 .auth-divider {

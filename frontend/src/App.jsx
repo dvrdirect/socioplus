@@ -8,6 +8,7 @@ import Landing from './pages/Landing.jsx';
 import Terminos from './pages/Terminos.jsx';
 import Privacidad from './pages/Privacidad.jsx';
 import AuthCallback from './pages/AuthCallback.jsx';
+import Logo from './components/Logo.jsx';
 import { isDemo, exitDemo } from './demo.js';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
@@ -66,7 +67,7 @@ function AppShell({ children }) {
       <header className="app-header">
         <div className="app-header-inner">
           <Link to={token ? '/panel' : '/'} className="logo" aria-label="SocioPlus, ir al inicio">
-            Socio<span className="logo-plus">Plus</span>
+            <Logo />
           </Link>
           <nav className="app-nav" aria-label="Principal">
             <NavLink to="/panel">Panel</NavLink>
