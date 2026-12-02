@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import RewardCard from '../components/RewardCard.jsx';
-import ProgressBar from '../components/ProgressBar.jsx';
+import MilestoneIcon from '../components/MilestoneIcon.jsx';
 import Logo from '../components/Logo.jsx';
 
 const ICON_RECEIPT = (
@@ -145,30 +145,47 @@ export default function Landing() {
         </section>
 
         {/* 2.4 Punto de equilibrio */}
-        <section className="landing-section" aria-labelledby="equilibrio-titulo">
-          <h2 id="equilibrio-titulo">El número que importa: $60,000 al año</h2>
-          <p>
-            La membresía Ejecutiva cuesta $600 más que la Dorada. Con $30,000 en compras
-            elegibles netas al año, tu recompensa cubre esa diferencia. Con $60,000, cubre los
-            $1,200 completos de la membresía.
+        <section className="landing-section equilibrio" aria-labelledby="equilibrio-titulo">
+          <h2 id="equilibrio-titulo">Gasta $60,000 al año y recupera tu membresía</h2>
+          <p className="eq-intro">Ganas el 2% de tus compras elegibles netas.</p>
+          <p className="eq-intro-sec">
+            Compras elegibles netas: tus compras menos devoluciones y cancelaciones.
           </p>
           <div className="card">
-            <ProgressBar
-              value={60000}
-              max={60000}
-              label="Gasto anual neto de $0 a $60,000"
-              valuetext="$60,000 de $60,000 al año"
-              nodes={[
-                { value: 30000, achieved: true },
-                { value: 60000, achieved: true }
-              ]}
-            />
-            <p>
-              <strong>$2,500 al mes</strong> para cubrir la diferencia ·{' '}
-              <strong>$5,000 al mes</strong> para recuperar los $1,200 completos.
-            </p>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Nota: La recompensa tiene un tope de $10,000 al año.
+            <div className="eq-bar" aria-hidden="true">
+              <div className="eq-bar-track">
+                <span className="eq-bar-node" style={{ left: '50%' }}>
+                  <MilestoneIcon achieved={false} />
+                </span>
+                <span className="eq-bar-node" style={{ left: '100%' }}>
+                  <MilestoneIcon achieved={false} />
+                </span>
+              </div>
+            </div>
+            <ul className="eq-goals">
+              <li className="eq-goal">
+                <span className="eq-goal-icon" aria-hidden="true">
+                  <MilestoneIcon achieved={false} />
+                </span>
+                <span className="eq-goal-text">
+                  <span className="eq-goal-title">Cubres la diferencia con la Dorada</span>
+                  <span className="eq-goal-sub">$2,500 al mes en compras</span>
+                </span>
+                <span className="eq-goal-amount money">$30,000</span>
+              </li>
+              <li className="eq-goal">
+                <span className="eq-goal-icon" aria-hidden="true">
+                  <MilestoneIcon achieved={false} />
+                </span>
+                <span className="eq-goal-text">
+                  <span className="eq-goal-title">Recuperas los $1,200 de tu membresía</span>
+                  <span className="eq-goal-sub">$5,000 al mes en compras</span>
+                </span>
+                <span className="eq-goal-amount money">$60,000</span>
+              </li>
+            </ul>
+            <p className="eq-cap">
+              Tope de recompensa: $10,000 al año, que equivale a $500,000 en compras.
             </p>
           </div>
           <div className="compare-table-wrap">
@@ -184,19 +201,19 @@ export default function Landing() {
                 <tr>
                   <td>Dorada</td>
                   <td className="money">$600</td>
-                  <td>No aplica</td>
+                  <td>Sin recompensa</td>
                 </tr>
                 <tr>
                   <td>Ejecutiva</td>
                   <td className="money">$1,200</td>
-                  <td>Sobre compras elegibles, hasta $10,000 al año</td>
+                  <td>2% de tus compras elegibles</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            <Link className="btn btn-secondary" to="/simulador">
-              Calcula la tuya en el simulador
+            <Link className="btn eq-cta" to="/simulador">
+              Calcula tu recompensa
             </Link>
           </p>
         </section>

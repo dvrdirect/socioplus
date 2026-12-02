@@ -1548,6 +1548,193 @@ details.details-box ul {
   color: var(--color-text-muted);
 }
 
+/* 2.4 Punto de equilibrio: sección oscura (paleta de referencia de la tarea).
+   Los colores especificados solo cumplen 4.5:1 sobre fondo oscuro, verificado
+   por cálculo: #C5D3E6 da 9.60:1 sobre #122A44 y 11.40:1 sobre #0D1B2E;
+   #5AA9E6 da 5.73:1 sobre #122A44; #0D1B2E sobre #5AA9E6 da 6.80:1.
+   (En fondo claro #C5D3E6 da 1.42:1 y #5AA9E6 da 2.54:1: no cumplen.) */
+.equilibrio {
+  background: #0d1b2e;
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .equilibrio {
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+  }
+}
+
+.equilibrio .card {
+  background: #122a44;
+  border-color: #2a4566;
+}
+
+.eq-intro {
+  font-size: 1rem;
+  max-width: 70ch;
+}
+
+.eq-intro-sec {
+  font-size: 0.875rem;
+  color: #c5d3e6;
+  max-width: 70ch;
+}
+
+/* Barra decorativa: solo gráfica, sin relleno ni texto. */
+.eq-bar {
+  margin: 0 14px;
+}
+
+.eq-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: #3a5578;
+}
+
+.eq-bar-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid #5aa9e6;
+  background: #122a44;
+  color: #5aa9e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eq-bar-node svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.eq-goals {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.eq-goal {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+}
+
+.eq-goal-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #5aa9e6;
+  color: #5aa9e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eq-goal-icon svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.eq-goal-text {
+  min-width: 0;
+}
+
+.eq-goal-title {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.eq-goal-sub {
+  display: block;
+  font-size: 0.8125rem;
+  color: #c5d3e6;
+}
+
+.eq-goal-amount {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #5aa9e6;
+  text-align: right;
+}
+
+@media (max-width: 380px) {
+  .eq-goal {
+    grid-template-columns: 28px 1fr;
+  }
+
+  .eq-goal-amount {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+.eq-cap {
+  font-size: 0.875rem;
+  color: #c5d3e6;
+  margin: 20px 0 0;
+}
+
+.equilibrio .compare-table-wrap {
+  overflow-x: visible;
+}
+
+.equilibrio .compare-table {
+  min-width: 0;
+}
+
+.equilibrio .compare-table th,
+.equilibrio .compare-table td {
+  border-bottom-color: #2a4566;
+}
+
+.equilibrio .compare-table th {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #c5d3e6;
+}
+
+.equilibrio .compare-table td {
+  font-size: 1rem;
+}
+
+.equilibrio .eq-cta {
+  background: #5aa9e6;
+  color: #0d1b2e;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 10px;
+  padding: 12px 20px;
+  margin-top: 24px;
+}
+
+.equilibrio .eq-cta:hover,
+.equilibrio .eq-cta:active {
+  background: #5aa9e6;
+}
+
+.equilibrio .eq-cta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .faq-list details {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
