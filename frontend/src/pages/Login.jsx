@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
+import { enterDemo } from '../demo.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
@@ -23,6 +24,11 @@ export default function Login() {
     }
   }
 
+  function handleDemo() {
+    enterDemo();
+    navigate('/');
+  }
+
   return (
     <div className="card">
       <h1>Iniciar sesión</h1>
@@ -37,6 +43,14 @@ export default function Login() {
         >
           Continuar con Facebook
         </button>
+      </p>
+      <p>
+        <button className="secondary" onClick={handleDemo}>
+          Entrar en modo demo
+        </button>
+      </p>
+      <p className="muted">
+        Para ver el panel con datos de ejemplo, sin cuenta todavía.
       </p>
       <hr />
       <form onSubmit={handleEmailLogin}>
