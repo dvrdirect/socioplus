@@ -1866,6 +1866,262 @@ details.details-box ul {
   outline-offset: 2px;
 }
 
+/* Pantalla Inicia sesión: diseño oscuro (paleta de referencia de la tarea).
+   Contrastes verificados por cálculo: #C5D3E6 da 11.54:1 sobre la página,
+   9.69:1 sobre la tarjeta y 10.66:1 sobre los campos; #5AA9E6 da 6.89:1
+   sobre la página y 5.78:1 sobre la tarjeta; #0D1B2E sobre #5AA9E6 da
+   6.80:1. El borde #4A6A94 NO cumple 3:1 (2.65:1 sobre la tarjeta y
+   2.91:1 sobre los campos), así que los bordes de campos y botones usan
+   el tono más claro #55759E (3.10:1 sobre la tarjeta, 3.41:1 sobre los
+   campos). Las líneas del separador sí usan #4A6A94 al 60% como indica
+   la tarea (son decorativas, no bordes de campo o botón).
+   Solo afecta a la pantalla de inicio de sesión (clase .auth-login);
+   la pantalla de verificación MFA no cambia. */
+.auth-login {
+  background: #0a1a2d;
+  min-height: 100dvh;
+  padding: 8px 0 32px;
+}
+
+.auth-login-inner {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.auth-login :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.auth-login .auth-back {
+  margin: 0;
+  text-align: left;
+}
+
+.auth-login .auth-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #5aa9e6;
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+/* El logo usa siempre su variante reverso (blanca con rojo claro),
+   porque la variante clara no se lee sobre el fondo oscuro. */
+.auth-login .auth-logo {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.auth-login .auth-logo .logo-light {
+  display: none;
+}
+
+.auth-login .auth-logo .logo-dark {
+  display: block;
+}
+
+.auth-login .auth-logo .logo-img--vertical img {
+  width: 150px;
+  height: auto;
+}
+
+.auth-login .auth-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: #ffffff;
+  margin: 20px 0 6px;
+}
+
+.auth-login .auth-subtitle {
+  font-size: 1rem;
+  color: #c5d3e6;
+  text-align: center;
+  margin: 0 0 24px;
+}
+
+.auth-login .auth-card {
+  background: #12284a;
+  border: none;
+  box-shadow: none;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 0;
+}
+
+.auth-login .auth-social {
+  display: grid;
+  gap: 10px;
+}
+
+.auth-login .btn-social {
+  background: transparent;
+  border: 1.5px solid #55759e;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 1rem;
+  min-height: 48px;
+  gap: 10px;
+}
+
+.auth-login .btn-social:hover {
+  background: rgba(90, 169, 230, 0.12);
+  border-color: #5aa9e6;
+}
+
+.auth-login .auth-divider {
+  color: #c5d3e6;
+  font-size: 0.875rem;
+  margin: 18px 0;
+  gap: 12px;
+}
+
+.auth-login .auth-divider::before,
+.auth-login .auth-divider::after {
+  background: rgba(74, 106, 148, 0.6);
+}
+
+.auth-login .field {
+  margin-bottom: 16px;
+}
+
+.auth-login .field > label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.auth-login .field input {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: #0d2040;
+  border: 1.5px solid #55759e;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.auth-login .field input::placeholder {
+  color: #c5d3e6;
+  opacity: 1;
+}
+
+.auth-login .field input:focus {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-color: #55759e;
+  box-shadow: none;
+}
+
+.auth-login .field--password {
+  margin-bottom: 0;
+}
+
+.auth-login .password-wrap input {
+  padding-right: 84px;
+}
+
+.auth-login .password-toggle {
+  right: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #5aa9e6;
+  background: transparent;
+  border: none;
+}
+
+.auth-login .auth-forgot {
+  margin: 10px 0 0;
+  text-align: left;
+}
+
+.auth-login .auth-forgot a {
+  color: #5aa9e6;
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.auth-login .btn-block {
+  background: #5aa9e6;
+  color: #0d1b2e;
+  font-size: 1rem;
+  font-weight: 700;
+  min-height: 48px;
+  border-radius: 10px;
+  margin-top: 20px;
+  border: none;
+}
+
+.auth-login .btn-block:hover,
+.auth-login .btn-block:active {
+  background: #5aa9e6;
+}
+
+.auth-login .auth-switch {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: #c5d3e6;
+}
+
+.auth-login .auth-switch-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  color: #5aa9e6;
+  text-decoration: underline;
+}
+
+.auth-login .auth-switch-link:hover {
+  background: transparent;
+}
+
+.auth-login .auth-legal {
+  margin: 20px 8px 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #c5d3e6;
+  text-align: center;
+}
+
+.auth-login .auth-legal a {
+  color: #5aa9e6;
+  text-decoration: underline;
+}
+
+.auth-login .auth-demo {
+  margin: 24px 0 0;
+  text-align: center;
+}
+
+.auth-login .auth-demo-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #c5d3e6;
+  text-decoration: underline;
+}
+
+.auth-login .auth-demo-btn:hover {
+  background: transparent;
+}
+
 .faq-list details {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);

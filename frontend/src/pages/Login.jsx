@@ -172,21 +172,22 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-card card">
-        <p>
+    <main className="auth-page auth-login">
+      <div className="auth-login-inner">
+        <p className="auth-back">
           <Link to="/">← Volver al inicio</Link>
         </p>
-        <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
+        <Link to="/" className="logo auth-logo" aria-label="SocioPlus, ir al inicio">
           <Logo variant="vertical" />
         </Link>
-        <h1>{mode === 'register' ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
-        <p className="muted">Entra con tu cuenta para llevar el control de tu membresía.</p>
+        <h1 className="auth-title">{mode === 'register' ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
+        <p className="auth-subtitle">Entra para llevar el control de tu membresía.</p>
 
-        {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
+        <div className="auth-card card">
+          {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
         {socialError && <Notice variant="error">{socialError}</Notice>}
 
-        <p>
+        <div className="auth-social">
           <button
             type="button"
             className="btn-social"
@@ -195,8 +196,6 @@ export default function Login() {
           >
             {GOOGLE_ICON} Continuar con Google
           </button>
-        </p>
-        <p>
           <button
             type="button"
             className="btn-social"
@@ -205,20 +204,11 @@ export default function Login() {
           >
             {FACEBOOK_ICON} Continuar con Facebook
           </button>
-        </p>
-        <p className="legal-consent">
-          Al continuar, aceptas los{' '}
-          <Link to="/terminos" target="_blank" rel="noopener">
-            Términos y Condiciones
-          </Link>{' '}
-          y el{' '}
-          <Link to="/privacidad" target="_blank" rel="noopener">
-            Aviso de privacidad
-          </Link>
-          .
-        </p>
+        </div>
 
-        <div className="auth-divider">o con tu correo</div>
+        <div className="auth-divider" role="separator">
+          o con tu correo
+        </div>
 
         <form onSubmit={handleEmailSubmit} noValidate>
           {mode === 'register' && (
@@ -238,7 +228,9 @@ export default function Login() {
             <input
               id="login-email"
               type="email"
+              inputMode="email"
               autoComplete="email"
+              placeholder="tu@correo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               aria-invalid={emailError ? 'true' : undefined}
@@ -251,7 +243,7 @@ export default function Login() {
               </p>
             )}
           </div>
-          <div className="field">
+          <div className="field field--password">
             <label htmlFor="login-password">Contraseña</label>
             <div className="password-wrap">
               <input
@@ -267,11 +259,18 @@ export default function Login() {
                 className="btn-text password-toggle"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={showPassword}
               >
                 {showPassword ? 'Ocultar' : 'Mostrar'}
               </button>
             </div>
           </div>
+
+          {mode === 'login' && (
+            <p className="auth-forgot">
+              <Link to="#">¿Olvidaste tu contraseña?</Link>
+            </p>
+          )}
 
           {mode === 'register' && (
             <label className="checkbox-field">
@@ -306,44 +305,57 @@ export default function Login() {
           </button>
         </form>
 
-        <p style={{ textAlign: 'center' }}>
+        <p className="auth-switch">
           {mode === 'login' ? (
-            <button
-              type="button"
-              className="btn-text"
-              onClick={() => {
-                setMode('register');
-                setNotice(null);
-              }}
-            >
-              ¿No tienes cuenta? Crea una
-            </button>
+            <>
+              ¿No tienes cuenta?{' '}
+              <button
+                type="button"
+                className="auth-switch-link"
+                onClick={() => {
+                  setMode('register');
+                  setNotice(null);
+                }}
+              >
+                Crea una
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              className="btn-text"
-              onClick={() => {
-                setMode('login');
-                setNotice(null);
-              }}
-            >
-              ¿Ya tienes cuenta? Inicia sesión
-            </button>
+            <>
+              ¿Ya tienes cuenta?{' '}
+              <button
+                type="button"
+                className="auth-switch-link"
+                onClick={() => {
+                  setMode('login');
+                  setNotice(null);
+                }}
+              >
+                Inicia sesión
+              </button>
+            </>
           )}
+        </p>
+        </div>
+
+        <p className="auth-legal">
+          Al continuar, aceptas los{' '}
+          <Link to="/terminos" target="_blank" rel="noopener">
+            Términos y Condiciones
+          </Link>{' '}
+          y el{' '}
+          <Link to="/privacidad" target="_blank" rel="noopener">
+            Aviso de privacidad
+          </Link>
+          .
         </p>
 
         {DEMO_ENABLED && (
-          <>
-            <hr />
-            <p className="muted" style={{ textAlign: 'center', marginBottom: 4 }}>
-              Solo pruebas
-            </p>
-            <p style={{ textAlign: 'center' }}>
-              <button type="button" className="btn-text" onClick={handleDemo}>
-                Entrar en modo demo
-              </button>
-            </p>
-          </>
+          <p className="auth-demo">
+            <button type="button" className="auth-demo-btn" onClick={handleDemo}>
+              Probar con datos de ejemplo
+            </button>
+          </p>
         )}
       </div>
     </main>
