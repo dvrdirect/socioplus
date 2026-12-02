@@ -13,16 +13,25 @@ export default defineConfig({
       manifest: {
         name: 'SocioPlus',
         short_name: 'SocioPlus',
+        lang: 'es-MX',
         description:
-          'Controla tus gastos de Costco, mide el ROI de tu membresía y sigue tu 2% Ejecutivo.',
-        theme_color: '#0E6B4F',
-        background_color: '#ffffff',
+          'Sigue tu recompensa y descubre si tu membresía Ejecutiva se paga sola.',
+        theme_color: '#005DAA',
+        background_color: '#F6F7F9',
         display: 'standalone',
-        start_url: '/socioplus/',
+        // En el dominio propio, el inicio es /panel. En GitHub Pages
+        // (base /socioplus/) es /socioplus/panel.
+        start_url: '/socioplus/panel',
         scope: '/socioplus/',
         icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' }
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/icon-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          }
         ]
       }
     })

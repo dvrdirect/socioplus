@@ -1,6 +1,11 @@
 import axios from 'axios';
 import { isDemo, getDemoTickets, getDemoSummary, addDemoTicket } from '../demo.js';
 
+// El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
+// Sin la variable, DEMO_ENABLED es falso y las ramas de demo se eliminan
+// al compilar; el botón y el aviso tampoco se muestran.
+const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
 });
@@ -17,7 +22,7 @@ const origGet = api.get.bind(api);
 const origPost = api.post.bind(api);
 
 api.get = (url, config) => {
-  if (isDemo()) {
+  if (DEMO_ENABLED && isDemo()) {
     if (url === '/tickets/summary') return Promise.resolve({ data: getDemoSummary() });
     if (url === '/tickets') return Promise.resolve({ data: getDemoTickets() });
   }
@@ -25,7 +30,7 @@ api.get = (url, config) => {
 };
 
 api.post = (url, payload, config) => {
-  if (isDemo() && url === '/tickets') {
+  if (DEMO_ENABLED && isDemo() && url === '/tickets') {
     return Promise.resolve({ data: addDemoTicket(payload) });
   }
   return origPost(url, payload, config);

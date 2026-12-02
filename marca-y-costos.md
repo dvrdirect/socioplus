@@ -63,47 +63,53 @@ Todos funcionan como dominio (.mx / .com.mx) y como Gmail del proyecto. **Dispon
 
 ---
 
-## 3. Paleta de colores
+## 3. Paleta de colores — opción C, "azul gobierna, rojo celebra" (plan v2, Claude, 1 dic 2026)
 
-Pensada para una app financiera: verde de dinero y crecimiento como protagonista, azul marino para dar seriedad, dorado solo como acento de "recompensa". Contrastes verificados por cálculo (WCAG 2.1): todos los pares de texto/fondo cumplen AA (≥ 4.5:1).
+Reemplaza la paleta verde/dorado original. El azul es el color de acción y el rojo se reserva a la recompensa: en un producto de ahorro, el rojo como color principal se lee como pérdida o error. Contrastes verificados por cálculo (WCAG 2.1): todos los pares de texto/fondo cumplen AA (≥ 4.5:1). El verde de éxito del plan (#1B7F4B) daba 4.43:1 sobre su tinte, así que se ajustó a #17703F (5.40:1 sobre el tinte, 6.13:1 sobre blanco).
 
-| Uso | Nombre | Hex |
+| Uso | Token | Hex |
 |---|---|---|
-| Primario (botones, enlaces, marca) | Verde profundo | `#0E6B4F` |
-| Primario claro (hover, modo oscuro) | Verde menta | `#3ECF9A` |
-| Primario hover (modo claro) | Verde medio | `#128A66` |
-| Secundario (encabezados, navegación) | Azul marino | `#14324A` |
-| Acento (recompensa, badges, 2%) | Dorado | `#E8A100` |
-| Fondo claro | Gris verdoso claro | `#F6F8F7` |
-| Superficie clara (tarjetas) | Blanco | `#FFFFFF` |
-| Fondo oscuro | Verde casi negro | `#0E1A15` |
-| Superficie oscura (tarjetas) | Verde oscuro | `#16241D` |
-| Texto principal (claro) | Verde casi negro | `#16241D` |
-| Texto secundario (claro) | Gris verdoso | `#4A5A51` |
-| Texto principal (oscuro) | Blanco verdoso | `#EAF2ED` |
-| Texto secundario (oscuro) | Gris verdoso claro | `#A9BDB2` |
-| Éxito | Verde éxito | `#1E8E5A` |
-| Advertencia | Ámbar oscuro | `#B7791F` |
-| Error | Rojo | `#C0392B` |
-| Info | Azul | `#2563EB` |
-| Borde claro | Gris borde | `#DCE5DF` |
-| Borde oscuro | Gris borde oscuro | `#2A3D33` |
+| Acción primaria (botones, enlaces, navegación, barra de progreso) | --color-primary | `#005DAA` |
+| Hover primario | --color-primary-hover | `#004578` |
+| Pressed primario | --color-primary-pressed | `#003A66` |
+| Tinte azul (chips, avisos info, pista de barra) | --color-primary-tint | `#E8F1FA` |
+| Títulos y marca (wordmark) | --color-navy | `#0A2E5C` |
+| Acento recompensa (monto, marcadores de meta, "Plus" del wordmark) | --color-reward | `#D3202F` |
+| Hover acento | --color-reward-hover | `#A8151F` |
+| Tinte rojo (fondo de tarjeta de recompensa) | --color-reward-tint | `#FDECEE` |
+| Éxito | --color-success | `#17703F` |
+| Tinte éxito | --color-success-tint | `#E6F4EC` |
+| Error (siempre con icono y texto, nunca solo color) | --color-danger | `#B3261E` |
+| Tinte error | --color-danger-tint | `#FBEAE8` |
+| Texto de aviso | --color-warning-text | `#8A5A00` |
+| Tinte aviso | --color-warning-tint | `#FFF4D6` |
+| Fondo claro | --color-bg | `#F6F7F9` |
+| Superficie clara (tarjetas) | --color-surface | `#FFFFFF` |
+| Borde claro | --color-border | `#D8DFE8` |
+| Texto principal (claro) | --color-text | `#12233D` |
+| Texto secundario (claro) | --color-text-muted | `#5A6B80` |
+
+Modo oscuro (prefers-color-scheme): fondo `#0B1B2E`, superficie `#122A44`, superficie elevada `#183452`, borde `#2A4566`, texto `#EAF1F8`, texto secundario `#A9BACD`, primario `#5EA8E8`, recompensa `#F0556A`, éxito `#4CC38A`, error `#FF8A80`, tintes: primario `#16385C`, recompensa `#3A1F2E`, éxito `#12372A`, error `#3B1E22`, aviso `#3A2E10`. Texto sobre botones azul y rojo en oscuro: azul noche `#0B1B2E`, no blanco. Sombras casi nulas en oscuro; la elevación se marca con borde y superficie más clara.
 
 **Contrastes verificados (texto/fondo):**
 
 | Par | Ratio |
 |---|---|
-| Texto principal `#16241D` / blanco `#FFFFFF` | 16.10:1 |
-| Texto principal `#16241D` / fondo claro `#F6F8F7` | 15.10:1 |
-| Texto secundario `#4A5A51` / blanco | 7.31:1 |
-| Primario `#0E6B4F` / blanco (o blanco sobre primario) | 6.49:1 |
-| Blanco / secundario marino `#14324A` | 13.25:1 |
-| Texto `#EAF2ED` / fondo oscuro `#0E1A15` | 15.65:1 |
-| Texto secundario `#A9BDB2` / fondo oscuro | 9.01:1 |
-| Texto oscuro `#1A1A1A` / acento dorado `#E8A100` | 7.90:1 |
-| Error `#C0392B` / blanco | 5.44:1 |
+| Texto principal `#12233D` / blanco `#FFFFFF` | 15.75:1 |
+| Texto secundario `#5A6B80` / fondo `#F6F7F9` | 5.09:1 |
+| Blanco / primario `#005DAA` | 6.67:1 |
+| Blanco / recompensa `#D3202F` | 5.23:1 |
+| Rojo `#D3202F` / tinte `#FDECEE` | 4.58:1 |
+| Éxito `#17703F` / blanco | 6.13:1 |
+| Éxito `#17703F` / tinte `#E6F4EC` | 5.40:1 |
+| Error `#B3261E` / blanco | 6.54:1 |
+| Aviso `#8A5A00` / tinte `#FFF4D6` | 5.41:1 |
+| Texto `#EAF1F8` / superficie oscura `#122A44` | 12.80:1 |
+| Texto secundario `#A9BACD` / superficie oscura `#122A44` | 7.35:1 |
+| Azul claro `#5EA8E8` / fondo oscuro `#0B1B2E` | 6.81:1 |
+| Rojo claro `#F0556A` / fondo oscuro `#0B1B2E` | 5.13:1 |
 
-**Reglas de uso:** el dorado `#E8A100` solo para acentos, badges y cifras destacadas, nunca para texto de cuerpo (sobre blanco no contrasta); sobre dorado va texto oscuro `#1A1A1A`. Los botones principales son verde `#0E6B4F` con texto blanco. En modo oscuro, el primario pasa a menta `#3ECF9A`.
+**Reglas de uso:** el rojo `#D3202F` solo para el monto de la recompensa, los marcadores de meta y el detalle del wordmark, nunca para botones principales ni para la barra de progreso (la barra va en azul). Los errores siempre llevan icono, texto y borde, nunca solo color. El wordmark es "Socio" en azul marino + "Plus" en rojo. El ícono de la PWA es un cuadrado redondeado azul `#005DAA` con una "S" blanca y un punto rojo en la esquina. Manifiesto: theme_color `#005DAA`, background_color `#F6F7F9`.
 
 ---
 
@@ -176,9 +182,9 @@ El informe proyecta un colchón de +$24,026/año; la diferencia (~$1,000) es el 
 
 **Nombre: SocioPlus** — `socioplus.mx` · Gmail `socioplusmx@gmail.com` (verificar disponibilidad de ambos antes de comprar o crear).
 
-**Paleta:** primario verde profundo `#0E6B4F`, secundario azul marino `#14324A`, acento dorado `#E8A100`, fondo claro `#F6F8F7`, fondo oscuro `#0E1A15`, texto principal `#16241D` en claro y `#EAF2ED` en oscuro.
+**Paleta (plan v2, 1 dic 2026):** opción C "azul gobierna, rojo celebra" — primario azul `#005DAA`, títulos azul marino `#0A2E5C`, acento de recompensa rojo `#D3202F`, fondo `#F6F7F9`; modo oscuro con primario `#5EA8E8` y texto sobre botones en azul noche `#0B1B2E`. Tipografía: Plus Jakarta Sans (títulos/wordmark) + Inter (cuerpo/números), autoalojadas con @fontsource-variable. Wordmark "Socio" marino + "Plus" rojo; ícono PWA: cuadrado azul con "S" blanca y punto rojo.
 
-**Por qué:** es el nombre más corto, más fácil de recordar y el que mejor conecta con el público (los miembros se llaman a sí mismos "socios"); el verde comunica dinero y crecimiento, el marino da la seriedad que necesita una app financiera y el dorado representa la recompensa del 2% sin copiar los colores de ninguna tienda.
+**Por qué:** es el nombre más corto, más fácil de recordar y el que mejor conecta con el público (los miembros se llaman a sí mismos "socios"); el azul transmite confianza y control financiero, y el rojo se reserva para celebrar la recompensa, sin copiar los colores de ninguna tienda.
 
 **Costo mensual estimado del año 1:** ~$2,700 MXN/mes operativo (~$8,700 con colegiatura), frente a ~$10,590 MXN/mes de ingresos con 425 clientes.
 

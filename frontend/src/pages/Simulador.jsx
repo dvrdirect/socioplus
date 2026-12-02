@@ -1,51 +1,101 @@
 import { useState } from 'react';
+import ProgressBar from '../components/ProgressBar.jsx';
 
 const money = (n) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n || 0);
 
-// Punto de equilibrio del 2% Ejecutivo (informe):
+// Punto de equilibrio de la recompensa (informe):
 // $30,000 netos para cubrir la diferencia de $600 frente a la Dorada.
 // $60,000 netos para cubrir los $1,200 totales. Tope anual: $10,000.
 export default function Simulador() {
   const [monthly, setMonthly] = useState(5000);
+  const [error, setError] = useState('');
 
   const annualNet = monthly * 12;
   const reward = Math.min(annualNet * 0.02, 10000);
-  const toDiff = Math.max(0, 30000 - annualNet);
-  const toFull = Math.max(0, 60000 - annualNet);
+
+  let verdict;
+  if (!monthly) {
+    verdict = 'Escribe cuánto gastas al mes para ver tu recompensa.';
+  } else if (annualNet < 30000) {
+    verdict = `Aún no cubres la diferencia con la membresía Dorada. Te faltan ${money(
+      30000 - annualNet
+    )} al año (unos ${money((30000 - annualNet) / 12)} al mes).`;
+  } else if (annualNet < 60000) {
+    verdict = `Cubres los $600 de diferencia con la Dorada. Te faltan ${money(
+      60000 - annualNet
+    )} al año para recuperar los $1,200 completos.`;
+  } else {
+    verdict = 'Recuperas los $1,200 completos de tu membresía Ejecutiva.';
+  }
+
+  function handleChange(e) {
+    const value = Number(e.target.value);
+    if (Number.isNaN(value) || value < 0) {
+      setError('Escribe una cantidad mayor o igual a $0.');
+      return;
+    }
+    setError('');
+    setMonthly(value);
+  }
 
   return (
     <div>
-      <h1>Simulador del 2% Ejecutivo</h1>
-      <div className="card">
-        <label>
-          ¿Cuánto gastas al mes en Costco (sin impuestos)?
-          <input
-            type="number"
-            min="0"
-            value={monthly}
-            onChange={(e) => setMonthly(Number(e.target.value))}
-          />
-        </label>
-        <p>
-          <strong>Gasto anual neto:</strong> {money(annualNet)}
-        </p>
-        <p>
-          <strong>Recompensa del 2% al año:</strong> {money(reward)}
-        </p>
-        <div className="progress">
-          <div style={{ width: `${Math.min(100, (annualNet / 60000) * 100)}%` }} />
+      <h1>Simulador de recompensa</h1>
+      <div className="sim-layout">
+        <div className="card">
+          <div className="field">
+            <label htmlFor="sim-monthly">
+              ¿Cuánto gastas al mes en tu tienda de mayoreo (sin impuestos)?
+            </label>
+            <div className="input-affix">
+              <span className="affix" aria-hidden="true">
+                $
+              </span>
+              <input
+                id="sim-monthly"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                value={monthly}
+                onChange={handleChange}
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'sim-monthly-error' : undefined}
+              />
+              <span className="affix" aria-hidden="true">
+                MXN al mes
+              </span>
+            </div>
+            {error && (
+              <p className="field-error" id="sim-monthly-error">
+                {error}
+              </p>
+            )}
+          </div>
+          <p className="muted">
+            Equivalencias: $30,000 al año son $2,500 al mes; $60,000 al año son $5,000 al mes.
+          </p>
         </div>
-        <p>
-          {toFull === 0
-            ? 'Con ese gasto recuperas los $1,200 completos de la membresía Ejecutiva.'
-            : `Te faltan ${money(toFull)} para recuperar los $1,200 completos.`}
-        </p>
-        <p className="muted">
-          {toDiff === 0
-            ? 'Ya cubres la diferencia de $600 frente a la membresía Dorada.'
-            : `Te faltan ${money(toDiff)} para cubrir la diferencia de $600 frente a la Dorada.`}
-        </p>
+
+        <div className="card">
+          <p className="metric-label">Gasto anual neto</p>
+          <p className="sim-figure money">{money(annualNet)}</p>
+          <p className="metric-label">Recompensa al año</p>
+          <p className="sim-figure money" style={{ color: 'var(--color-reward)' }}>
+            {money(reward)}
+          </p>
+          <ProgressBar
+            value={annualNet}
+            max={60000}
+            label={`Gasto anual neto: ${money(annualNet)} de ${money(60000)}`}
+            markers={[
+              { value: 30000, label: 'Cubres la diferencia de $600' },
+              { value: 60000, label: 'Recuperas los $1,200' }
+            ]}
+          />
+          <p aria-live="polite">{verdict}</p>
+          {reward >= 10000 && <p>Llegaste al tope de $10,000 al año.</p>}
+        </div>
       </div>
     </div>
   );
