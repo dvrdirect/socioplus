@@ -84,3 +84,7 @@ Claude corrigió el logo y dio la versión final; Daniel subió `logos-socioplus
 ## Botón flotante de WhatsApp (2 dic 2026)
 
 Botón fijo a la derecha, a la altura del centro (56 px, círculo verde #25D366, glifo oficial de WhatsApp en blanco), visible en todas las páginas (se renderiza en `App.jsx` fuera de las rutas). **Por ahora es SOLO el icono, sin enlace**, a pedido de Daniel: se convertirá en enlace a wa.me con mensaje prellenado cuando confirme el número de contacto (ese número quedará público en el sitio). Componente `WhatsAppFloat.jsx`; el glifo es el path oficial de Simple Icons.
+
+## Colisión de clases .hero-title / .hero-subtitle (2 dic 2026)
+
+El titular del hero de la landing era blanco sobre fondo claro (ilegible): las clases `.hero-title` y `.hero-subtitle` se compartían entre la tarjeta de recompensa y el hero de la landing, y como las reglas de la landing venían después en el CSS, ganaban en ambos lados — el titular de la landing tomaba el color blanco de la tarjeta, y el título y subtítulo de la tarjeta tomaban el tamaño y el color apagado de la landing (título a tamaño display en vez de 22 px, subtítulo en #5A6B80 sobre vino oscuro, por debajo de 4.5:1). Corregido delimitando las reglas: las de la tarjeta ahora son `.reward-card .hero-title` / `.reward-card .hero-subtitle`, y las del hero son `.hero-grid > div:first-child .hero-title` (con `color: var(--color-text)`) / `.hero-subtitle`.

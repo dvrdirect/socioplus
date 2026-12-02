@@ -344,7 +344,7 @@ button:disabled,
   line-height: 1.2;
 }
 
-.hero-title {
+.reward-card .hero-title {
   font-family: var(--font-display);
   font-size: 1.375rem;
   font-weight: 700;
@@ -364,7 +364,7 @@ button:disabled,
   font-variant-numeric: tabular-nums;
 }
 
-.hero-subtitle {
+.reward-card .hero-subtitle {
   font-size: 0.9375rem;
   line-height: 1.4;
   margin: 8px 0 20px;
@@ -1415,14 +1415,15 @@ details.details-box ul {
   }
 }
 
-.hero-title {
+.hero-grid > div:first-child .hero-title {
   font-size: var(--text-display);
   line-height: 1.05;
   letter-spacing: -0.02em;
   margin-bottom: var(--space-3);
+  color: var(--color-text);
 }
 
-.hero-subtitle {
+.hero-grid > div:first-child .hero-subtitle {
   font-size: 1.125rem;
   line-height: 1.6;
   color: var(--color-text-muted);
