@@ -887,6 +887,41 @@ button:disabled,
   transition-delay: 0.1s;
 }
 
+/* Botón flotante de WhatsApp: fijo a la derecha, a la altura del centro. */
+.whatsapp-float {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 60;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(18, 35, 61, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.whatsapp-float:hover {
+  background: #25d366;
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 6px 16px rgba(18, 35, 61, 0.3);
+}
+
+.whatsapp-float svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
 .app-nav {
   display: none;
   gap: var(--space-1);

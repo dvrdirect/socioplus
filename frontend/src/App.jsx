@@ -9,6 +9,7 @@ import Terminos from './pages/Terminos.jsx';
 import Privacidad from './pages/Privacidad.jsx';
 import AuthCallback from './pages/AuthCallback.jsx';
 import Logo from './components/Logo.jsx';
+import WhatsAppFloat from './components/WhatsAppFloat.jsx';
 import { isDemo, exitDemo } from './demo.js';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
@@ -141,7 +142,8 @@ function AppShell({ children }) {
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/terminos" element={<Terminos />} />
@@ -176,6 +178,8 @@ export default function App() {
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+      <WhatsAppFloat />
+    </>
   );
 }
