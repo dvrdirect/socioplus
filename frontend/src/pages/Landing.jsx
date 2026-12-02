@@ -61,7 +61,9 @@ export default function Landing() {
       </a>
       <header className="landing-header">
         <div className="landing-header-inner">
-          <Logo />
+          <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
+            <Logo expandable />
+          </Link>
           <nav className="landing-nav" aria-label="Secciones">
             <a href="#que-es">Qué es SocioPlus</a>
             <a href="#como-funciona">Cómo funciona</a>
