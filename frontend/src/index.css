@@ -887,12 +887,15 @@ button:disabled,
   transition-delay: 0.1s;
 }
 
-/* Botón flotante de WhatsApp: fijo a la derecha, a la altura del centro. */
+/* Botón flotante de WhatsApp: fijo a la derecha, a la altura del centro.
+   En reposo se ve más pequeño y tenue; al pasar el cursor (o enfocarlo
+   con el teclado) vuelve a tamaño y opacidad plenos y se enciende un
+   borde brillante con resplandor verde alrededor. */
 .whatsapp-float {
   position: fixed;
   right: 16px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) scale(0.9);
   z-index: 60;
   width: 56px;
   height: 56px;
@@ -907,13 +910,19 @@ button:disabled,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  opacity: 0.7;
+  transition: transform 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
 }
 
-.whatsapp-float:hover {
+.whatsapp-float:hover,
+.whatsapp-float:focus-visible {
   background: #25d366;
-  transform: translateY(-50%) scale(1.06);
-  box-shadow: 0 6px 16px rgba(18, 35, 61, 0.3);
+  transform: translateY(-50%) scale(1);
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.95),
+    0 0 24px 6px rgba(37, 211, 102, 0.75),
+    0 6px 16px rgba(18, 35, 61, 0.3);
 }
 
 .whatsapp-float svg {

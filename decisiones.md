@@ -104,3 +104,7 @@ Título "Qué es SocioPlus" (32 px/800, 26 px a ≤480 px); definición en una s
 ## Animación del logo en la landing (2 dic 2026)
 
 El logo del header de la landing era un `<Logo />` estático, sin enlace ni prop `expandable`, mientras que el dashboard usa `<Link className="logo"><Logo expandable /></Link>` (la animación se dispara con `.logo:hover`). Por eso la animación solo sucedía en el dashboard. Corregido: el header de la landing usa ahora el mismo enlace `.logo` con `<Logo expandable />` (icono solo en reposo, logo completo al hover/enfoque). El logo del footer sigue estático.
+
+## Animación del icono flotante de WhatsApp (2 dic 2026)
+
+En reposo el botón se ve más pequeño y tenue (escala 0.9, opacidad 0.7); al pasar el cursor (o enfocarlo con el teclado) vuelve a tamaño y opacidad plenos y se enciende un borde blanco brillante con resplandor verde alrededor (box-shadow: anillo blanco 3 px + resplandor #25D366). Transición suave de 0.25 s. Sigue siendo solo el icono, sin enlace.
