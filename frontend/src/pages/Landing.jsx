@@ -117,7 +117,7 @@ export default function Landing() {
               <p className="hero-microcopy">Plan Gratis sin costo: hasta 3 tickets al mes.</p>
             </div>
             <div>
-              <RewardCard reward={835} chip="Ejemplo ilustrativo" chipVariant="reward" />
+              <RewardCard reward={835} chip="Ejemplo ilustrativo" />
             </div>
           </div>
         </section>

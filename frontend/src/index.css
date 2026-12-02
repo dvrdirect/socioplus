@@ -21,6 +21,17 @@
   --color-reward-hover: #a8151f;
   --color-reward-tint: #fdecee;
 
+  /* Tarjeta héroe de recompensa (superficie oscura propia; no cambia con el
+     tema, para que la tarjeta se vea igual en modo claro y oscuro) */
+  --color-hero-bg: #3a1d2d;
+  --color-hero-accent: #ff6b86;
+  --color-hero-text: #ffffff;
+  --color-hero-muted: #d6c3cd;
+  --color-hero-track: #6b4a5d;
+  --color-hero-line: #8a6677;
+  --color-hero-chip-bg: #5a2a40;
+  --color-hero-chip-text: #ffd3dc;
+
   /* Estados */
   --color-success: #17703f;
   --color-success-tint: #e6f4ec;
@@ -303,6 +314,192 @@ button:disabled,
   box-shadow: var(--shadow-md);
 }
 
+/* ---------- Tarjeta de recompensa (rediseño dic 2026) ---------- */
+/* Tarjeta oscura con barra gráfica sin texto y lista de hitos. Contrastes
+   verificados: texto atenuado 9.00:1, rosa 5.52:1, pastilla 8.48:1. */
+.reward-card {
+  background: var(--color-hero-bg);
+  color: var(--color-hero-text);
+  border: 1px solid var(--color-hero-line);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: var(--shadow-md);
+  max-width: 520px;
+}
+
+.hero-chip-row {
+  margin: 0 0 12px;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-hero-chip-bg);
+  color: var(--color-hero-chip-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  color: var(--color-hero-text);
+}
+
+.hero-amount {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 12vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--color-hero-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-subtitle {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  margin: 8px 0 20px;
+  color: var(--color-hero-muted);
+}
+
+/* La barra no lleva texto: solo el relleno y dos nodos con icono. El
+   margen lateral evita que el nodo final se salga de la tarjeta. */
+.hero-progress-wrap {
+  margin: 0 14px;
+}
+
+.hero-progress {
+  position: relative;
+  height: 12px;
+  background: var(--color-hero-track);
+  border: 1px solid var(--color-hero-line);
+  border-radius: var(--radius-full);
+}
+
+.hero-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: var(--color-hero-accent);
+  border-radius: var(--radius-full);
+}
+
+.hero-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--color-hero-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.hero-node svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.hero-node--done {
+  background: var(--color-hero-accent);
+}
+
+.hero-node--todo {
+  background: var(--color-hero-track);
+  box-shadow: 0 0 0 1px var(--color-hero-line);
+}
+
+.hero-milestones {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.hero-milestone {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.hero-milestone-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex: none;
+}
+
+.hero-milestone-icon svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.hero-milestone-icon--done {
+  background: var(--color-hero-accent);
+}
+
+.hero-milestone-icon--todo {
+  background: var(--color-hero-track);
+  box-shadow: 0 0 0 1px var(--color-hero-line);
+}
+
+.hero-milestone-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  margin: 0;
+  color: var(--color-hero-text);
+}
+
+.hero-milestone-status {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  margin: 2px 0 0;
+  color: var(--color-hero-muted);
+}
+
+.hero-milestone-amount {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-hero-text);
+}
+
+.hero-milestone-amount--done {
+  color: var(--color-hero-accent);
+}
+
+.hero-footer {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  margin: 20px 0 0;
+  color: var(--color-hero-muted);
+}
+
 /* ---------- Formularios ---------- */
 .field {
   margin-bottom: var(--space-4);
@@ -441,11 +638,6 @@ button:disabled,
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
-}
-
-.chip-reward {
-  background: var(--color-reward-tint);
-  color: var(--color-reward);
 }
 
 .chip-neutral {

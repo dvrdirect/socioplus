@@ -111,6 +111,23 @@ Modo oscuro (prefers-color-scheme): fondo `#0B1B2E`, superficie `#122A44`, super
 
 **Reglas de uso:** el rojo `#D3202F` solo para el monto de la recompensa, los marcadores de meta y el detalle del wordmark, nunca para botones principales ni para la barra de progreso (la barra va en azul). Los errores siempre llevan icono, texto y borde, nunca solo color. El wordmark es "Socio" en azul marino + "Plus" en rojo. El ícono de la PWA es un cuadrado redondeado azul `#005DAA` con una "S" blanca y un punto rojo en la esquina. Manifiesto: theme_color `#005DAA`, background_color `#F6F7F9`.
 
+### 3.1 Tarjeta héroe de recompensa (rediseño, 2 dic 2026)
+
+La tarjeta de recompensa es una superficie oscura propia, igual en modo claro y oscuro (no usa los tintes de la paleta C). La barra es solo gráfica —sin texto ni escala— y el estado vive en una lista de hitos con el mismo icono que su nodo (palomita = cumplido, bandera = pendiente).
+
+| Uso | Token | Hex |
+|---|---|---|
+| Fondo de la tarjeta | --color-hero-bg | `#3A1D2D` |
+| Acento rosa (cifra, relleno, nodos e importes cumplidos) | --color-hero-accent | `#FF6B86` |
+| Texto principal sobre la tarjeta | --color-hero-text | `#FFFFFF` |
+| Texto secundario sobre la tarjeta | --color-hero-muted | `#D6C3CD` |
+| Riel de la barra | --color-hero-track | `#6B4A5D` |
+| Línea / anillo de nodo pendiente | --color-hero-line | `#8A6677` |
+| Fondo de la pastilla "Ejemplo ilustrativo" | --color-hero-chip-bg | `#5A2A40` |
+| Texto de la pastilla | --color-hero-chip-text | `#FFD3DC` |
+
+**Contrastes verificados (texto/fondo):** atenuado `#D6C3CD` / tarjeta `#3A1D2D` = 9.00:1; rosa `#FF6B86` / tarjeta = 5.52:1; blanco / tarjeta = 15.07:1; pastilla `#FFD3DC` / `#5A2A40` = 8.48:1. Todos cumplen AA (≥ 4.5:1).
+
 ---
 
 ## 4. Costos (MXN)

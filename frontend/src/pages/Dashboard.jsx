@@ -85,7 +85,7 @@ export default function Dashboard() {
       )}
       <RewardCard
         reward={summary.reward2pct}
-        chip={isDemo ? 'Estimación general' : undefined}
+        chip={isDemo ? 'Ejemplo ilustrativo' : undefined}
       />
       {empty && (
         <div className="card">
