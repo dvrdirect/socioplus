@@ -713,8 +713,14 @@ body:has(.panel) {
 
 /* Tono oscuro de ProgressBar (spec §1.6): relleno claro sobre pista
    oscura, globo con el porcentaje, nodos de 20 px. Los tonos light y
-   hero viven en index.css y no se tocan. */
-.progress--dark {
+   hero viven en index.css y no se tocan.
+   OJO: `.progress--dark` solo tiene especificidad (0,1,0), igual que
+   `.progress` de index.css, y panel.css se concatena ANTES que
+   index.css en el bundle compilado, así que el fondo claro de
+   `.progress` ganaba la cascada: la pista quedaba #E8F1FA y el relleno
+   #E8F1FA era invisible sobre ella. Con la clase duplicada (0,2,0) la
+   pista oscura gana sin importar el orden del bundle. */
+.progress.progress--dark {
   background: #1e3a63;
   border-color: #1e3a63;
   height: 12px;
@@ -746,6 +752,34 @@ body:has(.panel) {
 
 .progress--dark .progress-node--todo {
   box-shadow: none;
+}
+
+/* Hitos en la sección oscura: la lista reutiliza `.milestones--hero`
+   de index.css, cuyo "cumplido" es rosa #FF6B86 (fondo del icono y
+   color del importe). El punto 6 prohíbe el rojo como texto sobre
+   oscuro: en el panel el hito cumplido usa verde de éxito con palomita
+   blanca y el importe en blanco; el pendiente usa los tonos claros de
+   la sección (mismo criterio que los nodos de la barra) y el estado en
+   #C5D3E6 en vez del gris rosado del tono héroe. La lista de la
+   RewardCard de la landing no cambia: sus reglas no llevan
+   `.panel-dark`. */
+.panel-dark .milestones--hero .milestone-icon--done {
+  background: #17703f;
+  color: #ffffff;
+}
+
+.panel-dark .milestones--hero .milestone-amount--done {
+  color: #ffffff;
+}
+
+.panel-dark .milestones--hero .milestone-icon--todo {
+  background: #1e3a63;
+  box-shadow: 0 0 0 1px rgba(232, 241, 250, 0.6);
+  color: #e8f1fa;
+}
+
+.panel-dark .milestones--hero .milestone-status {
+  color: #c5d3e6;
 }
 
 .progress-bubble {
