@@ -61,7 +61,7 @@
 }
 
 .catalogo-buscador:focus-within {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--sp-focus, #005daa);
 }
 
 .catalogo-buscador-icono {
@@ -160,7 +160,7 @@
 .catalogo-miga {
   padding: 0 2px;
   background: transparent;
-  color: var(--color-primary);
+  color: var(--sp-link, #005daa);
   font-weight: 600;
   font-size: 0.875rem;
 }
@@ -384,7 +384,7 @@
   height: 48px;
   border-radius: var(--radius-sm);
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--sp-link, #005daa);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1rem;
@@ -618,7 +618,7 @@
   min-height: 44px;
   padding: 0 2px;
   background: transparent;
-  color: var(--color-primary);
+  color: var(--sp-link, #005daa);
   font-weight: 500;
   font-size: 0.875rem;
 }
@@ -812,7 +812,7 @@
   .catalogo-arbol-fila--seleccionada {
     background: var(--color-primary-tint);
     color: var(--color-navy);
-    border-left-color: var(--color-primary);
+    border-left-color: var(--sp-link, #005daa);
     font-weight: 600;
   }
 

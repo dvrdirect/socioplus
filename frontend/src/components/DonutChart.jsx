@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { DONUT_COLORS, OTHER_COLOR, formatMoney } from '../dashboardPayload.js';
+import {
+  DONUT_COLORS_DARK,
+  DONUT_COLORS_LIGHT,
+  OTHER_COLOR_DARK,
+  OTHER_COLOR_LIGHT,
+  SURFACE_COLOR_DARK,
+  SURFACE_COLOR_LIGHT,
+  formatMoney
+} from '../dashboardPayload.js';
+import { getResolvedTheme } from '../theme.js';
 
 /* Dona jerárquica de gastos (spec §1.7): 3 niveles (departamento →
    categoría → marca), máximo 6 segmentos + "Otros" (agrupa lo que es
@@ -10,6 +19,79 @@ import { DONUT_COLORS, OTHER_COLOR, formatMoney } from '../dashboardPayload.js';
    Props: hierarchy (gastos_por_categoria_jerarquica del payload),
    total (total del nivel raíz, para el aria-label) y onOpenCatalog
    (path de nombres -> abre el catálogo en ese nivel). */
+
+/* Tema resuelto ('light' | 'dark') para elegir la rampa de la dona y
+   el trazo entre segmentos. Fuente principal: getResolvedTheme() de
+   ../theme.js (equipo de temas). Respaldo: matchMedia
+   prefers-color-scheme. Se reacciona al CustomEvent 'socioplus-theme'
+   de window y al cambio de matchMedia. */
+function useResolvedTheme() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      const t = getResolvedTheme();
+      if (t === 'light' || t === 'dark') return t;
+    } catch {
+      /* theme.js aún no cargado: se resuelve por matchMedia abajo. */
+    }
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    function resolveFromEvent(e) {
+      const detail = e && e.detail;
+      const next =
+        detail === 'light' || detail === 'dark'
+          ? detail
+          : detail && (detail.theme === 'light' || detail.theme === 'dark')
+            ? detail.theme
+            : null;
+      if (next) {
+        setTheme(next);
+        return;
+      }
+      try {
+        const t = getResolvedTheme();
+        if (t === 'light' || t === 'dark') setTheme(t);
+      } catch {
+        /* Sin theme.js, el respaldo matchMedia sigue vigente. */
+      }
+    }
+    function resolveFromMedia(e) {
+      setTheme(e.matches ? 'dark' : 'light');
+    }
+    window.addEventListener('socioplus-theme', resolveFromEvent);
+    const mq =
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq) {
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', resolveFromMedia);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(resolveFromMedia);
+      }
+    }
+    /* Sincroniza una vez al montar por si el tema cambió antes de la
+       suscripción. */
+    resolveFromEvent(null);
+    return () => {
+      window.removeEventListener('socioplus-theme', resolveFromEvent);
+      if (mq) {
+        if (typeof mq.removeEventListener === 'function') {
+          mq.removeEventListener('change', resolveFromMedia);
+        } else if (typeof mq.removeListener === 'function') {
+          mq.removeListener(resolveFromMedia);
+        }
+      }
+    };
+  }, []);
+
+  return theme;
+}
 
 function normalize(hierarchy) {
   return (hierarchy || []).map((d) => ({
@@ -68,6 +150,13 @@ export default function DonutChart({ hierarchy, total, onOpenCatalog }) {
   const [path, setPath] = useState([]);
   const [activeIndex, setActiveIndex] = useState(null);
   const [selected, setSelected] = useState(null);
+
+  /* Rampa y trazo según el tema resuelto (punto 1). */
+  const theme = useResolvedTheme();
+  const isDark = theme === 'dark';
+  const donutColors = isDark ? DONUT_COLORS_DARK : DONUT_COLORS_LIGHT;
+  const otherColor = isDark ? OTHER_COLOR_DARK : OTHER_COLOR_LIGHT;
+  const surfaceColor = isDark ? SURFACE_COLOR_DARK : SURFACE_COLOR_LIGHT;
 
   /* Si cambia la jerarquía (filtros), el recorrido anterior puede ya no
      existir: se vuelve a la raíz. */
@@ -196,7 +285,7 @@ export default function DonutChart({ hierarchy, total, onOpenCatalog }) {
                 innerRadius="62%"
                 outerRadius="100%"
                 paddingAngle={2}
-                stroke="#FFFFFF"
+                stroke={surfaceColor}
                 strokeWidth={2}
                 startAngle={90}
                 endAngle={-270}
@@ -209,7 +298,7 @@ export default function DonutChart({ hierarchy, total, onOpenCatalog }) {
                 {segments.map((s, i) => (
                   <Cell
                     key={s.name}
-                    fill={s.other ? OTHER_COLOR : DONUT_COLORS[i % DONUT_COLORS.length]}
+                    fill={s.other ? otherColor : donutColors[i % donutColors.length]}
                     opacity={activeIndex === null || activeIndex === i ? 1 : 0.4}
                   />
                 ))}
@@ -245,8 +334,8 @@ export default function DonutChart({ hierarchy, total, onOpenCatalog }) {
             const pct = levelTotal > 0 ? (s.total / levelTotal) * 100 : 0;
             const hasChildren = !s.other && s.children && s.children.length > 0;
             const color = s.other
-              ? OTHER_COLOR
-              : DONUT_COLORS[i % DONUT_COLORS.length];
+              ? otherColor
+              : donutColors[i % donutColors.length];
             return (
               <li key={s.name}>
                 <button

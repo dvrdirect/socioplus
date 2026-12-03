@@ -9,6 +9,19 @@
       content="Sigue tu recompensa y descubre si tu membresía Ejecutiva se paga sola."
     />
     <title>SocioPlus: sigue tu recompensa y recupera tu membresía</title>
+    <script>
+      /* Fija data-theme antes del primer pintado para que no haya un flash
+         del tema claro cuando el tema guardado es oscuro. main.jsx vuelve
+         a aplicar applyTheme() (theme.js) antes del render; este script
+         solo adelanta el atributo. Sin valor guardado, 'auto'. */
+      try {
+        var t = localStorage.getItem('socioplus-theme');
+        document.documentElement.dataset.theme =
+          t === 'light' || t === 'dark' || t === 'auto' ? t : 'auto';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'auto';
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

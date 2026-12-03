@@ -9,8 +9,25 @@ export const MEMBERSHIP = {
   annualMax: 10000
 };
 
-export const DONUT_COLORS = ["#005DAA", "#0A2E5C", "#3A84C4", "#7FB0DB", "#A9C9E6", "#5A6B80"];
-export const OTHER_COLOR = "#D8DFE8";
+/* Rampa de la dona "¿En qué gastas?" por tema (spec sistema de dos
+   temas). La rampa clara es la original; la oscura vive en la misma
+   familia azul. El 6º color oscuro (#6C8CD8, azul índigo) se eligió
+   porque cumple 4.47:1 contra la superficie oscura #12284A (mínimo
+   3:1) y se distingue por matiz de su vecino #5C9AD1 (azul puro) y de
+   #7FB0DB; el equipo de temas lo replica como --sp-chart-6 oscuro.
+   DONUT_COLORS / OTHER_COLOR quedan como alias de la rampa clara
+   para no romper otros usos. */
+export const DONUT_COLORS_LIGHT = ["#005DAA", "#0A2E5C", "#3A84C4", "#7FB0DB", "#A9C9E6", "#5A6B80"];
+export const DONUT_COLORS_DARK = ["#E8F1FA", "#7FB0DB", "#3A84C4", "#A9C9E6", "#5C9AD1", "#6C8CD8"];
+export const OTHER_COLOR_LIGHT = "#D8DFE8";
+export const OTHER_COLOR_DARK = "#8A9BB0";
+export const DONUT_COLORS = DONUT_COLORS_LIGHT;
+export const OTHER_COLOR = OTHER_COLOR_LIGHT;
+/* Superficie de la tarjeta por tema: el trazo entre segmentos de la
+   dona usa este valor (no blanco fijo), para que el corte se vea en
+   ambos temas. */
+export const SURFACE_COLOR_LIGHT = "#FFFFFF";
+export const SURFACE_COLOR_DARK = "#12284A";
 
 const REGLAS_CATEGORIA = [
   [["TELEVISOR", "PANTALLA", "TV "], ["Electrónicos", "Televisores"]],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -11,6 +11,7 @@ import Privacidad from './pages/Privacidad.jsx';
 import AuthCallback from './pages/AuthCallback.jsx';
 import Logo from './components/Logo.jsx';
 import WhatsAppFloat from './components/WhatsAppFloat.jsx';
+import { getStoredTheme, setTheme, THEME_OPTIONS } from './theme.js';
 import { isDemo, exitDemo } from './demo.js';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
@@ -48,6 +49,39 @@ const ICON_CHART = (
     <line x1="16" y1="16" x2="16" y2="12" />
   </svg>
 );
+
+/* Selector de tema en el menú Cuenta (ver theme.js): radios accesibles
+   con fieldset/legend; cambia el tema sin recargar y persiste en
+   localStorage. El menú permanece abierto al elegir, para comparar;
+   se cierra al navegar o con Salir. Se sincroniza con el evento
+   'socioplus-theme' por si el tema cambia desde otro sitio. */
+function ThemeSelector() {
+  const [theme, setThemeState] = useState(getStoredTheme());
+
+  useEffect(() => {
+    const sync = () => setThemeState(getStoredTheme());
+    window.addEventListener('socioplus-theme', sync);
+    return () => window.removeEventListener('socioplus-theme', sync);
+  }, []);
+
+  return (
+    <fieldset className="theme-selector">
+      <legend>Tema</legend>
+      {THEME_OPTIONS.map((option) => (
+        <label key={option.value} className="theme-option">
+          <input
+            type="radio"
+            name="socioplus-theme"
+            value={option.value}
+            checked={theme === option.value}
+            onChange={() => setTheme(option.value)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 function AppShell({ children }) {
   const token = localStorage.getItem('token');
@@ -95,6 +129,7 @@ function AppShell({ children }) {
                   <Link to="/privacidad" onClick={() => setMenuOpen(false)}>
                     Aviso de privacidad
                   </Link>
+                  <ThemeSelector />
                   <button type="button" onClick={handleLogout}>
                     Salir
                   </button>

@@ -1,26 +1,13 @@
 /* SocioPlus — sistema de diseño (plan v2, opción C: "azul gobierna, rojo celebra")
-   Todos los colores son variables CSS. El modo oscuro sigue
-   prefers-color-scheme. Contraste verificado AA (4.5:1 o más) en los
-   pares de texto y fondo, incluido el verde de éxito ajustado a #17703F. */
+   Temas explícitos con tokens semánticos --sp-* (dic 2026). El tema se
+   fija como data-theme="auto | light | dark" en <html> (ver theme.js);
+   el modo oscuro ya NO llega solo por prefers-color-scheme: en 'auto'
+   lo decide la media query sobre [data-theme='auto'], y en 'light' /
+   'dark' manda la elección manual aunque el sistema diga lo contrario.
+   Contraste verificado AA (4.5:1 o más) en los pares de texto y fondo,
+   incluido el verde de éxito ajustado a #17703F. */
 
 :root {
-  color-scheme: light dark;
-
-  /* Acción primaria */
-  --color-primary: #005daa;
-  --color-primary-hover: #004578;
-  --color-primary-pressed: #003a66;
-  --color-primary-tint: #e8f1fa;
-  --color-on-primary: #ffffff;
-
-  /* Títulos y marca */
-  --color-navy: #0a2e5c;
-
-  /* Acento de recompensa */
-  --color-reward: #d3202f;
-  --color-reward-hover: #a8151f;
-  --color-reward-tint: #fdecee;
-
   /* Tarjeta héroe de recompensa (superficie oscura propia; no cambia con el
      tema, para que la tarjeta se vea igual en modo claro y oscuro) */
   --color-hero-bg: #3a1d2d;
@@ -31,22 +18,6 @@
   --color-hero-line: #8a6677;
   --color-hero-chip-bg: #5a2a40;
   --color-hero-chip-text: #ffd3dc;
-
-  /* Estados */
-  --color-success: #17703f;
-  --color-success-tint: #e6f4ec;
-  --color-danger: #b3261e;
-  --color-danger-tint: #fbeae8;
-  --color-warning-text: #8a5a00;
-  --color-warning-tint: #fff4d6;
-
-  /* Superficies y texto */
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-border: #d8dfe8;
-  --color-text: #12233d;
-  --color-text-muted: #5a6b80;
 
   /* Tipografía */
   --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -77,13 +48,172 @@
   --shadow-md: 0 4px 12px rgba(18, 35, 61, 0.1);
 }
 
+/* ---------- Tokens semánticos --sp-* y variables --color-* por tema ----------
+   Contrato compartido con los equipos de panel y dona: los nombres --sp-*
+   son los mismos en los tres equipos. 'light' y 'auto' (con sistema claro)
+   comparten valores, por eso van en una sola regla; 'dark' y 'auto' (con
+   sistema oscuro) repiten los valores oscuros, una vez por selector.
+   --sp-chart-6 oscuro es #6c8cd8, valor acordado por el equipo de la dona
+   (dashboardPayload.js: 4.47:1 sobre la superficie oscura #12284a).
+   --color-* redefinidas por tema (qué cambió y por qué):
+   - bg, surface, surface-raised, border, text, text-muted, success: mapeo
+     1:1 a los tokens del contrato (surface-raised se unifica con surface;
+     su oscuro anterior #183452 pasa a #12284a).
+   - primary / primary-hover / primary-pressed / on-primary: #005daa /
+     #004578 / #003a66 / #ffffff en AMBOS temas. Antes en oscuro eran
+     #5ea8e8 / #7fb8ec / #a5cff5 / #0b1b2e y la misma variable hacía de
+     color de botón y de enlace; ese doble uso es la causa raíz de la
+     ilegibilidad. El botón primario es #005daa siempre; el color de
+     enlace y texto de acento es --sp-link.
+   - primary-tint, navy, reward (+hover/tint), success-tint, danger
+     (+tint), warning-text/tint: SIN CAMBIO respecto al bloque oscuro
+     anterior. El tinte #16385c y el navy #b9cfe8 se usan como fondo y
+     texto en catalog.css (otro equipo) y el reward #f0556a es el texto
+     grande de .reward-amount: --sp-reward #d3202f da 2.81:1 sobre
+     #12284a y no sirve como texto en oscuro.
+   - hero-*: sin cambio (tarjeta oscura fija por diseño).
+   El resto de index.css sigue usando --color-* (ahora temáticas); solo
+   el shell (header, nav, banner, footer, bottom-nav, botones, menús)
+   y los enlaces usan --sp-* directamente. */
+
+:root[data-theme='light'],
+:root[data-theme='auto'] {
+  color-scheme: light;
+
+  /* Tokens semánticos del tema */
+  --sp-bg: #f6f7f9;
+  --sp-surface: #ffffff;
+  --sp-table-head: #f6f7f9;
+  --sp-border: #d8dfe8;
+  --sp-text: #12233d;
+  --sp-text-2: #5a6b80;
+  --sp-link: #005daa;
+  --sp-row-hover: #e8f1fa;
+  --sp-success: #17703f;
+  --sp-focus: #005daa;
+  --sp-primary: #005daa;
+  --sp-primary-hover: #004578;
+  --sp-on-primary: #ffffff;
+  --sp-reward: #d3202f;
+  --sp-chart-1: #005daa;
+  --sp-chart-2: #0a2e5c;
+  --sp-chart-3: #3a84c4;
+  --sp-chart-4: #7fb0db;
+  --sp-chart-5: #a9c9e6;
+  --sp-chart-6: #5a6b80;
+  --sp-chart-other: #d8dfe8;
+
+  /* Variables --color-* del sistema de diseño, valores claros */
+  --color-primary: #005daa;
+  --color-primary-hover: #004578;
+  --color-primary-pressed: #003a66;
+  --color-primary-tint: #e8f1fa;
+  --color-on-primary: #ffffff;
+  --color-navy: #0a2e5c;
+  --color-reward: #d3202f;
+  --color-reward-hover: #a8151f;
+  --color-reward-tint: #fdecee;
+  --color-success: #17703f;
+  --color-success-tint: #e6f4ec;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fbeae8;
+  --color-warning-text: #8a5a00;
+  --color-warning-tint: #fff4d6;
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-border: #d8dfe8;
+  --color-text: #12233d;
+  --color-text-muted: #5a6b80;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Tokens semánticos del tema */
+  --sp-bg: #0a1a2d;
+  --sp-surface: #12284a;
+  --sp-table-head: #0a1a2d;
+  --sp-border: #2a4670;
+  --sp-text: #f6f7f9;
+  --sp-text-2: #a9b8cc;
+  --sp-link: #7fb0db;
+  --sp-row-hover: #1a3560;
+  --sp-success: #4cc38a;
+  --sp-focus: #e8f1fa;
+  --sp-primary: #005daa;
+  --sp-primary-hover: #004578;
+  --sp-on-primary: #ffffff;
+  --sp-reward: #d3202f;
+  --sp-chart-1: #e8f1fa;
+  --sp-chart-2: #7fb0db;
+  --sp-chart-3: #3a84c4;
+  --sp-chart-4: #a9c9e6;
+  --sp-chart-5: #5c9ad1;
+  --sp-chart-6: #6c8cd8;
+  --sp-chart-other: #8a9bb0;
+
+  /* Variables --color-* del sistema de diseño, valores oscuros */
+  --color-primary: #005daa;
+  --color-primary-hover: #004578;
+  --color-primary-pressed: #003a66;
+  --color-primary-tint: #16385c;
+  --color-on-primary: #ffffff;
+  --color-navy: #b9cfe8;
+  --color-reward: #f0556a;
+  --color-reward-hover: #f57e92;
+  --color-reward-tint: #3a1f2e;
+  --color-success: #4cc38a;
+  --color-success-tint: #12372a;
+  --color-danger: #ff8a80;
+  --color-danger-tint: #3b1e22;
+  --color-warning-text: #f2c94c;
+  --color-warning-tint: #3a2e10;
+  --color-bg: #0a1a2d;
+  --color-surface: #12284a;
+  --color-surface-raised: #12284a;
+  --color-border: #2a4670;
+  --color-text: #f6f7f9;
+  --color-text-muted: #a9b8cc;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+
+/* En 'auto' con sistema oscuro rigen los valores oscuros. Antes este
+   bloque era `@media (prefers-color-scheme: dark) { :root { ... } }` y
+   aplicaba siempre que el SO estaba en oscuro, también con tema Claro
+   manual; ahora va scopeado a [data-theme='auto']. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-primary: #5ea8e8;
-    --color-primary-hover: #7fb8ec;
-    --color-primary-pressed: #a5cff5;
+  :root[data-theme='auto'] {
+    color-scheme: dark;
+
+    --sp-bg: #0a1a2d;
+    --sp-surface: #12284a;
+    --sp-table-head: #0a1a2d;
+    --sp-border: #2a4670;
+    --sp-text: #f6f7f9;
+    --sp-text-2: #a9b8cc;
+    --sp-link: #7fb0db;
+    --sp-row-hover: #1a3560;
+    --sp-success: #4cc38a;
+    --sp-focus: #e8f1fa;
+    --sp-primary: #005daa;
+    --sp-primary-hover: #004578;
+    --sp-on-primary: #ffffff;
+    --sp-reward: #d3202f;
+    --sp-chart-1: #e8f1fa;
+    --sp-chart-2: #7fb0db;
+    --sp-chart-3: #3a84c4;
+    --sp-chart-4: #a9c9e6;
+    --sp-chart-5: #5c9ad1;
+    --sp-chart-6: #6c8cd8;
+    --sp-chart-other: #8a9bb0;
+
+    --color-primary: #005daa;
+    --color-primary-hover: #004578;
+    --color-primary-pressed: #003a66;
     --color-primary-tint: #16385c;
-    --color-on-primary: #0b1b2e;
+    --color-on-primary: #ffffff;
     --color-navy: #b9cfe8;
     --color-reward: #f0556a;
     --color-reward-hover: #f57e92;
@@ -94,15 +224,30 @@
     --color-danger-tint: #3b1e22;
     --color-warning-text: #f2c94c;
     --color-warning-tint: #3a2e10;
-    --color-bg: #0b1b2e;
-    --color-surface: #122a44;
-    --color-surface-raised: #183452;
-    --color-border: #2a4566;
-    --color-text: #eaf1f8;
-    --color-text-muted: #a9bacd;
+    --color-bg: #0a1a2d;
+    --color-surface: #12284a;
+    --color-surface-raised: #12284a;
+    --color-border: #2a4670;
+    --color-text: #f6f7f9;
+    --color-text-muted: #a9b8cc;
     --shadow-sm: none;
     --shadow-md: none;
   }
+}
+
+/* Transición de tema: 120 ms (≤150 ms) en fondo, texto y bordes de los
+   contenedores con tema. Sin animaciones largas; el bloque
+   prefers-reduced-motion del final la anula cuando corresponde. */
+.app-shell,
+.app-header,
+.landing-header,
+.landing-footer,
+.app-footer,
+.bottom-nav,
+.card,
+.modal,
+.account-menu-list {
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 * {
@@ -118,8 +263,8 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-body);
   line-height: 1.5;
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--sp-bg);
+  color: var(--sp-text);
 }
 
 h1,
@@ -147,11 +292,11 @@ p {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--sp-link);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--sp-focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -169,8 +314,8 @@ a {
   position: absolute;
   left: var(--space-4);
   top: -100px;
-  background: var(--color-surface);
-  color: var(--color-primary);
+  background: var(--sp-surface);
+  color: var(--sp-link);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   z-index: 100;
@@ -199,8 +344,8 @@ button,
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   border: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--sp-primary);
+  color: var(--sp-on-primary);
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 600;
@@ -211,7 +356,7 @@ button,
 
 button:hover,
 .btn:hover {
-  background: var(--color-primary-hover);
+  background: var(--sp-primary-hover);
 }
 
 button:active,
@@ -237,8 +382,8 @@ button:disabled,
 
 .btn-secondary {
   background: transparent;
-  color: var(--color-primary);
-  border: 1.5px solid var(--color-primary);
+  color: var(--sp-link);
+  border: 1.5px solid var(--sp-link);
 }
 
 .btn-secondary:hover {
@@ -251,7 +396,7 @@ button:disabled,
 
 .btn-text {
   background: transparent;
-  color: var(--color-primary);
+  color: var(--sp-link);
   min-height: 44px;
   padding: 0 var(--space-2);
 }
@@ -406,7 +551,7 @@ button:disabled,
 .field input:focus,
 .field select:focus {
   outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--sp-link);
   box-shadow: 0 0 0 3px var(--color-primary-tint);
 }
 
@@ -475,7 +620,7 @@ button:disabled,
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  border-left: 4px solid var(--color-primary);
+  border-left: 4px solid var(--sp-link);
   background: var(--color-primary-tint);
   color: var(--color-text);
   margin-bottom: var(--space-4);
@@ -512,7 +657,7 @@ button:disabled,
   padding: 2px 10px;
   border-radius: var(--radius-full);
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--sp-link);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
@@ -576,7 +721,7 @@ button:disabled,
 .progress-node--todo {
   background: var(--color-primary-tint);
   box-shadow: 0 0 0 1px var(--color-border);
-  color: var(--color-primary);
+  color: var(--sp-link);
 }
 
 /* Tono héroe: tarjeta oscura de recompensa (relleno rosa). */
@@ -647,7 +792,7 @@ button:disabled,
 .milestone-icon--todo {
   background: var(--color-primary-tint);
   box-shadow: 0 0 0 1px var(--color-border);
-  color: var(--color-primary);
+  color: var(--sp-link);
 }
 
 .milestone-title {
@@ -673,7 +818,7 @@ button:disabled,
 }
 
 .milestone-amount--done {
-  color: var(--color-primary);
+  color: var(--sp-link);
 }
 
 /* Tono héroe: filas sobre la tarjeta oscura. */
@@ -763,7 +908,7 @@ button:disabled,
 }
 
 .modal {
-  background: var(--color-surface-raised);
+  background: var(--sp-surface);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   padding: var(--space-5);
   width: 100%;
@@ -794,8 +939,8 @@ button:disabled,
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--sp-surface);
+  border-bottom: 1px solid var(--sp-border);
 }
 
 .app-header-inner {
@@ -847,12 +992,25 @@ button:disabled,
   display: none;
 }
 
+/* Logotipo SVG: versión a color en modo claro y reverso en modo oscuro.
+   Sigue el tema resuelto (data-theme), no el del sistema directamente:
+   en 'auto' lo decide prefers-color-scheme. La ruta del panel
+   (panel.css) y la pantalla de login fuerzan el reverso con reglas más
+   específicas y no se ven afectadas. */
+:root[data-theme='dark'] .logo-img .logo-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .logo-img .logo-dark {
+  display: block;
+}
+
 @media (prefers-color-scheme: dark) {
-  .logo-img .logo-light {
+  :root[data-theme='auto'] .logo-img .logo-light {
     display: none;
   }
 
-  .logo-img .logo-dark {
+  :root[data-theme='auto'] .logo-img .logo-dark {
     display: block;
   }
 }
@@ -952,15 +1110,15 @@ button:disabled,
 
 .app-nav a {
   padding: 8px 12px;
-  color: var(--color-text);
+  color: var(--sp-text);
   text-decoration: none;
   font-weight: 600;
   border-radius: var(--radius-sm);
 }
 
 .app-nav a[aria-current='page'] {
-  color: var(--color-primary);
-  box-shadow: inset 0 -3px 0 var(--color-primary);
+  color: var(--sp-link);
+  box-shadow: inset 0 -3px 0 var(--sp-link);
   border-radius: 0;
 }
 
@@ -979,8 +1137,8 @@ button:disabled,
   right: 0;
   top: calc(100% + 8px);
   min-width: 220px;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   padding: 6px;
@@ -994,7 +1152,7 @@ button:disabled,
   padding: 10px 12px;
   background: transparent;
   border: none;
-  color: var(--color-text);
+  color: var(--sp-text);
   font-size: var(--text-small);
   font-weight: 500;
   text-decoration: none;
@@ -1006,7 +1164,43 @@ button:disabled,
 
 .account-menu-list a:hover,
 .account-menu-list button:hover {
-  background: var(--color-bg);
+  background: var(--sp-row-hover);
+}
+
+/* Selector de tema en el menú Cuenta: tres radios (Automático / Claro /
+   Oscuro), sin recargar. El menú permanece abierto al cambiar el tema
+   para poder comparar; se cierra al navegar o con Salir. */
+.theme-selector {
+  margin: 6px 0 0;
+  padding: 10px 12px 6px;
+  border: none;
+  border-top: 1px solid var(--sp-border);
+}
+
+.theme-selector legend {
+  padding: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--sp-text-2);
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--sp-text);
+  cursor: pointer;
+}
+
+.theme-option input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--sp-primary);
 }
 
 /* Sin borde bajo el encabezado cuando el banner de pruebas está visible:
@@ -1023,6 +1217,21 @@ button:disabled,
   text-align: center;
   padding: 8px 0;
   margin: 0;
+}
+
+/* En oscuro el par claro aprobado no se lee sobre el fondo oscuro:
+   fondo --sp-row-hover (#1a3560) con texto --sp-text (#f6f7f9),
+   11.38:1. En claro se conserva el par aprobado tal cual. */
+:root[data-theme='dark'] .demo-banner {
+  background: var(--sp-row-hover);
+  color: var(--sp-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] .demo-banner {
+    background: var(--sp-row-hover);
+    color: var(--sp-text);
+  }
 }
 
 /* El texto del banner usa el mismo contenedor centrado que el
@@ -1064,11 +1273,11 @@ button:disabled,
 }
 
 .app-footer {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--sp-border);
   padding: var(--space-4);
   text-align: center;
   font-size: var(--text-small);
-  color: var(--color-text-muted);
+  color: var(--sp-text-2);
   padding-bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -1079,7 +1288,7 @@ button:disabled,
 }
 
 .app-footer a {
-  color: var(--color-text-muted);
+  color: var(--sp-text-2);
 }
 
 /* Barra inferior móvil (app autenticada) */
@@ -1090,8 +1299,8 @@ button:disabled,
   bottom: 0;
   z-index: 50;
   display: flex;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
+  background: var(--sp-surface);
+  border-top: 1px solid var(--sp-border);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -1102,7 +1311,7 @@ button:disabled,
   align-items: center;
   gap: 2px;
   padding: 10px 4px 8px;
-  color: var(--color-text-muted);
+  color: var(--sp-text-2);
   text-decoration: none;
   font-size: 0.75rem;
   font-weight: 600;
@@ -1115,11 +1324,11 @@ button:disabled,
 }
 
 .bottom-nav a[aria-current='page'] {
-  color: var(--color-primary);
+  color: var(--sp-link);
 }
 
 .bottom-nav a[aria-current='page'] svg {
-  background: var(--color-primary-tint);
+  background: var(--sp-row-hover);
   border-radius: var(--radius-full);
 }
 
@@ -1265,8 +1474,8 @@ details.details-box ul {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--sp-primary);
+  color: var(--sp-on-primary);
 }
 
 .drop-zone {
@@ -1278,7 +1487,7 @@ details.details-box ul {
 }
 
 .drop-zone.dragging {
-  border-color: var(--color-primary);
+  border-color: var(--sp-link);
   background: var(--color-primary-tint);
 }
 
@@ -1301,7 +1510,7 @@ details.details-box ul {
 }
 
 .steps-list li.active {
-  color: var(--color-primary);
+  color: var(--sp-link);
   font-weight: 600;
 }
 
@@ -1391,8 +1600,8 @@ details.details-box ul {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--sp-surface);
+  border-bottom: 1px solid var(--sp-border);
 }
 
 .landing-header-inner {
@@ -1412,7 +1621,7 @@ details.details-box ul {
 
 .landing-nav a {
   padding: 8px 12px;
-  color: var(--color-text);
+  color: var(--sp-text);
   text-decoration: none;
   font-weight: 600;
 }
@@ -1447,7 +1656,7 @@ details.details-box ul {
 }
 
 .landing-eyebrow {
-  color: var(--color-primary);
+  color: var(--sp-link);
   font-weight: 700;
   font-size: var(--text-small);
   text-transform: uppercase;
@@ -1512,7 +1721,7 @@ details.details-box ul {
   height: 48px;
   border-radius: var(--radius-md);
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--sp-link);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1549,7 +1758,7 @@ details.details-box ul {
 }
 
 .plan-card.featured {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--sp-link);
 }
 
 .plan-price {
@@ -2208,8 +2417,8 @@ details.details-box ul {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-full);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--sp-primary);
+  color: var(--sp-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2252,9 +2461,9 @@ details.details-box ul {
 }
 
 .landing-footer {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--sp-border);
   padding: var(--space-6) var(--space-4);
-  background: var(--color-surface);
+  background: var(--sp-surface);
 }
 
 .landing-footer-inner {
@@ -2271,7 +2480,7 @@ details.details-box ul {
 
 .landing-footer p {
   font-size: var(--text-small);
-  color: var(--color-text-muted);
+  color: var(--sp-text-2);
 }
 
 /* ---------- Documentos legales ---------- */
@@ -2313,8 +2522,8 @@ details.details-box ul {
 }
 
 .legal-index a[aria-current='true'] {
-  color: var(--color-primary);
-  border-left-color: var(--color-primary);
+  color: var(--sp-link);
+  border-left-color: var(--sp-link);
   font-weight: 600;
 }
 

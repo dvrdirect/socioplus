@@ -94,12 +94,12 @@ export default function Landing() {
         <section className="landing-section" aria-labelledby="hero-titulo">
           <div className="hero-grid">
             <div>
-              <p className="landing-eyebrow">Sigue tu recompensa</p>
+              <p className="landing-eyebrow">Seguimiento de tu recompensa</p>
               <h1 className="hero-title" id="hero-titulo">
-                Descubre si tu membresía se paga sola.
+                Descubre si tu membresía Ejecutiva se paga sola.
               </h1>
               <p className="hero-subtitle">
-                Registra tus tickets y sigue, en tiempo real,
+                Registra tus tickets por foto o con el XML de tu factura y sigue, en tiempo real,
                 cuánto llevas de recompensa y cuánto te falta para recuperar tu membresía.
               </p>
               <div className="hero-ctas">

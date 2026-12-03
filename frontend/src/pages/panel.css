@@ -3,12 +3,13 @@
    320 / 640 / 1024 / 1280. Sin scroll horizontal a 320 px. */
 
 /* ---------- Página del panel ---------- */
-/* El fondo de página es #F6F7F9 en cualquier tema del sistema: solo la
-   sección oscura contrasta con la página. La barra de navegación se
-   mantiene en azul marino (#0A2E5C) con texto blanco, incluido el logo
-   reverso; el pie usa los colores claros del sistema de diseño. */
+/* El fondo de página sigue el tema (--sp-bg). La sección oscura
+   contrasta con la página solo en tema claro. La barra de navegación
+   se mantiene en azul marino (#0A2E5C) con texto blanco en AMBOS temas
+   (el marino se lee igual sobre página clara y oscura), incluido el
+   logo reverso; el pie usa los tokens del tema. */
 body:has(.panel) {
-  background: #f6f7f9;
+  background: var(--sp-bg, #f6f7f9);
 }
 
 .app-shell:has(.panel) .app-header {
@@ -44,12 +45,12 @@ body:has(.panel) {
 }
 
 .app-shell:has(.panel) .app-footer {
-  color: #5a6b80;
-  border-top-color: #d8dfe8;
+  color: var(--sp-text-2, #5a6b80);
+  border-top-color: var(--sp-border, #d8dfe8);
 }
 
 .app-shell:has(.panel) .app-footer a {
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
 }
 
 /* El panel pide ancho máximo 1200; el shell (.app-main) limita a 960.
@@ -106,7 +107,7 @@ body:has(.panel) {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.33;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   margin: 0 0 4px;
 }
 
@@ -120,7 +121,7 @@ body:has(.panel) {
 .panel-subtitle {
   font-size: 0.875rem;
   line-height: 1.43;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin: 0;
 }
 
@@ -156,32 +157,32 @@ body:has(.panel) {
 }
 
 .panel-btn-primary {
-  background: #005daa;
-  color: #ffffff;
+  background: var(--sp-primary, #005daa);
+  color: var(--sp-on-primary, #ffffff);
 }
 
 .panel-btn-primary:hover {
-  background: #004578;
+  background: var(--sp-primary-hover, #004578);
 }
 
 .panel-btn-primary:active {
-  background: #004578;
+  background: var(--sp-primary-hover, #004578);
 }
 
 .panel-btn-secondary {
-  background: #ffffff;
-  border-color: #005daa;
-  color: #005daa;
+  background: var(--sp-surface, #ffffff);
+  border-color: var(--sp-link, #005daa);
+  color: var(--sp-link, #005daa);
 }
 
 .panel-btn-secondary:hover {
-  background: #e8f1fa;
+  background: var(--sp-row-hover, #e8f1fa);
 }
 
 .panel-btn-secondary:active {
-  border-color: #004578;
-  color: #004578;
-  background: #e8f1fa;
+  border-color: var(--sp-link, #005daa);
+  color: var(--sp-link, #005daa);
+  background: var(--sp-row-hover, #e8f1fa);
 }
 
 .panel-btn-block {
@@ -205,7 +206,7 @@ body:has(.panel) {
   padding: 0 8px;
   background: transparent;
   border: none;
-  color: #005daa;
+  color: var(--sp-link, #005daa);
   font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 600;
@@ -224,16 +225,16 @@ body:has(.panel) {
   justify-content: center;
   padding: 8px 12px;
   margin: 0 0 16px;
-  background: #e8f1fa;
-  color: #0a2e5c;
+  background: var(--sp-row-hover, #e8f1fa);
+  color: var(--sp-text, #0a2e5c);
   font-size: 0.875rem;
   border-radius: 8px;
   text-align: center;
 }
 
 .panel-error {
-  background: #ffffff;
-  border: 1px solid #d3202f;
+  background: var(--sp-surface, #ffffff);
+  border: 1px solid var(--sp-reward, #d3202f);
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 16px;
@@ -242,12 +243,12 @@ body:has(.panel) {
 .panel-error h2 {
   font-size: 1.125rem;
   margin: 0 0 8px;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
 }
 
 .panel-error p {
   font-size: 0.875rem;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin: 0 0 12px;
 }
 
@@ -272,8 +273,8 @@ body:has(.panel) {
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
-    background: #ffffff;
-    border: 1px solid #d8dfe8;
+    background: var(--sp-surface, #ffffff);
+    border: 1px solid var(--sp-border, #d8dfe8);
     border-radius: 12px;
     box-shadow: 0 1px 2px rgba(10, 46, 92, 0.06);
     padding: 12px;
@@ -305,7 +306,7 @@ body:has(.panel) {
   font-weight: 600;
   line-height: 1.33;
   letter-spacing: 0.02em;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin-bottom: 6px;
 }
 
@@ -314,10 +315,10 @@ body:has(.panel) {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d8dfe8;
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 8px;
-  background: #ffffff;
-  color: #12233d;
+  background: var(--sp-surface, #ffffff);
+  color: var(--sp-text, #12233d);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
@@ -326,19 +327,20 @@ body:has(.panel) {
 .panel-filter-field select:focus,
 .panel-filter-field input:focus {
   outline: none;
-  border-color: #005daa;
-  box-shadow: 0 0 0 2px #005daa;
+  border-color: var(--sp-focus, #005daa);
+  box-shadow: 0 0 0 2px var(--sp-focus, #005daa);
 }
 
 .panel-filter-field select:disabled {
-  background: #f6f7f9;
-  color: rgba(90, 107, 128, 0.6);
-  border-color: #d8dfe8;
+  background: var(--sp-bg, #f6f7f9);
+  color: var(--sp-text-2, #5a6b80);
+  opacity: 0.6;
+  border-color: var(--sp-border, #d8dfe8);
   cursor: not-allowed;
 }
 
 .panel-filter-field input[aria-invalid='true'] {
-  border-color: #d3202f;
+  border-color: var(--sp-reward, #d3202f);
 }
 
 .panel-filter-dates {
@@ -360,7 +362,7 @@ body:has(.panel) {
   display: flex;
   gap: 6px;
   align-items: flex-start;
-  color: #d3202f;
+  color: var(--sp-reward, #d3202f);
   font-size: 0.75rem;
   line-height: 1.33;
   margin: 0;
@@ -374,7 +376,7 @@ body:has(.panel) {
 .panel-filter-route {
   flex: 1 1 100%;
   font-size: 0.875rem;
-  color: #0a2e5c;
+  color: var(--sp-text, #0a2e5c);
   margin: 0;
   overflow: hidden;
   display: -webkit-box;
@@ -405,8 +407,8 @@ body:has(.panel) {
   height: 24px;
   padding: 0 6px;
   border-radius: 9999px;
-  background: #005daa;
-  color: #ffffff;
+  background: var(--sp-primary, #005daa);
+  color: var(--sp-on-primary, #ffffff);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -434,7 +436,7 @@ body:has(.panel) {
   right: 0;
   bottom: 0;
   z-index: 81;
-  background: #ffffff;
+  background: var(--sp-surface, #ffffff);
   border-radius: 16px 16px 0 0;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   max-height: 85vh;
@@ -446,7 +448,7 @@ body:has(.panel) {
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.33;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   margin: 0 0 16px;
 }
 
@@ -465,7 +467,7 @@ body:has(.panel) {
   display: grid;
   gap: 12px;
   padding-top: 16px;
-  background: #ffffff;
+  background: var(--sp-surface, #ffffff);
 }
 
 /* Chips de filtros activos (solo móvil) */
@@ -491,8 +493,8 @@ body:has(.panel) {
   min-height: 32px;
   padding: 2px 0 2px 12px;
   border-radius: 9999px;
-  background: #e8f1fa;
-  color: #0a2e5c;
+  background: var(--sp-row-hover, #e8f1fa);
+  color: var(--sp-text, #0a2e5c);
   font-size: 0.8125rem;
   font-weight: 600;
   max-width: 100%;
@@ -517,7 +519,7 @@ body:has(.panel) {
   min-height: 0;
   background: transparent;
   border: none;
-  color: #0a2e5c;
+  color: var(--sp-text, #0a2e5c);
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
@@ -540,8 +542,8 @@ body:has(.panel) {
 
 .panel-kpi {
   position: relative;
-  background: #ffffff;
-  border: 1px solid #d8dfe8;
+  background: var(--sp-surface, #ffffff);
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(10, 46, 92, 0.06);
   padding: 16px;
@@ -556,7 +558,8 @@ body:has(.panel) {
 }
 
 .panel-kpi--reward {
-  border-top: 4px solid #d3202f;
+  /* Borde rojo intencional del spec §1: acento, nunca texto. */
+  border-top: 4px solid var(--sp-reward, #d3202f);
 }
 
 .panel-kpi-icon {
@@ -566,8 +569,8 @@ body:has(.panel) {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #e8f1fa;
-  color: #005daa;
+  background: var(--sp-row-hover, #e8f1fa);
+  color: var(--sp-link, #005daa);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -583,7 +586,7 @@ body:has(.panel) {
   font-weight: 600;
   line-height: 1.33;
   letter-spacing: 0.02em;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin: 0 44px 8px 0;
 }
 
@@ -592,20 +595,20 @@ body:has(.panel) {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   font-variant-numeric: tabular-nums;
   margin: 0 0 8px;
   overflow-wrap: break-word;
 }
 
 .panel-kpi-value--done {
-  color: #17703f;
+  color: var(--sp-success, #17703f);
 }
 
 .panel-kpi-support {
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin: 0;
 }
 
@@ -618,9 +621,27 @@ body:has(.panel) {
 
 /* ---------- Sección oscura: Tu membresía Ejecutiva ---------- */
 .panel-dark {
+  /* Fondo fijo #0A1A2D en AMBOS temas: en claro es la sección oscura
+     aprobada por Daniel; en oscuro la página ya es #0A1A2D y la sección
+     se distingue por el borde de 1 px (reglas de abajo). El interior
+     (RewardCard #12284A, textos claros, ProgressBar dark) está diseñado
+     para oscuro-sobre-oscuro y no cambia con el tema. */
   background: #0a1a2d;
   border-radius: 16px;
   padding: 20px;
+}
+
+/* Tema oscuro: borde de 1 px en --sp-border para separar la sección de
+   la página (#0A1A2D en ambas). En tema claro NO lleva borde: queda
+   exactamente como Daniel la aprobó. */
+:root[data-theme='dark'] .panel-dark {
+  border: 1px solid var(--sp-border, #2a4670);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] .panel-dark {
+    border: 1px solid var(--sp-border, #2a4670);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -629,6 +650,9 @@ body:has(.panel) {
   }
 }
 
+/* Anillo claro fijo: la sección es oscura en ambos temas, así que
+   --sp-focus no sirve aquí (en claro es #005DAA, invisible sobre
+   #0A1A2D). */
 .panel-dark :focus-visible {
   outline: 2px solid #e8f1fa;
   outline-offset: 2px;
@@ -836,8 +860,8 @@ body:has(.panel) {
 
 /* ---------- Tarjetas claras de sección ---------- */
 .panel-card {
-  background: #ffffff;
-  border: 1px solid #d8dfe8;
+  background: var(--sp-surface, #ffffff);
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(10, 46, 92, 0.06);
   padding: 16px;
@@ -854,7 +878,7 @@ body:has(.panel) {
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.33;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   margin: 0 0 16px;
 }
 
@@ -866,6 +890,11 @@ body:has(.panel) {
 }
 
 /* ---------- Dona jerárquica ---------- */
+/* Sistema de dos temas: los colores usan los tokens --sp-* que define
+   el equipo de temas en index.css; el segundo valor de cada var() es
+   el valor claro original y solo es respaldo hasta que esos tokens
+   existan. No se toca .panel-card base ni .panel-card h2 (equipo de
+   chrome del panel). */
 .panel-crumbs-row {
   display: flex;
   align-items: center;
@@ -881,12 +910,24 @@ body:has(.panel) {
   padding: 0 8px;
   background: transparent;
   border: none;
-  color: #005daa;
+  color: var(--sp-link, #005daa);
   font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   flex: none;
+}
+
+.panel-back:hover {
+  text-decoration: underline;
+}
+
+.panel-back:focus-visible,
+.panel-crumb-link:focus-visible,
+button.panel-donut-center:focus-visible,
+.panel-btn-text.panel-donut-catalog:focus-visible {
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
 }
 
 @media (min-width: 640px) {
@@ -912,7 +953,7 @@ body:has(.panel) {
 
 .panel-crumb-ellipsis {
   display: none;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   padding-right: 4px;
 }
 
@@ -931,7 +972,7 @@ body:has(.panel) {
   padding: 0 4px;
   background: transparent;
   border: none;
-  color: #005daa;
+  color: var(--sp-link, #005daa);
   font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 600;
@@ -939,8 +980,12 @@ body:has(.panel) {
   white-space: nowrap;
 }
 
+.panel-crumb-link:hover {
+  text-decoration: underline;
+}
+
 .panel-crumb-current {
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   font-weight: 600;
   padding: 0 4px;
   overflow: hidden;
@@ -950,7 +995,7 @@ body:has(.panel) {
 }
 
 .panel-crumb-sep {
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
 }
 
 .panel-donut-body {
@@ -961,8 +1006,8 @@ body:has(.panel) {
 
 @media (min-width: 1024px) {
   .panel-donut-body {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    gap: 32px;
     align-items: center;
   }
 }
@@ -1009,27 +1054,21 @@ button.panel-donut-center {
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
+/* Total del centro: Plus Jakarta Sans (--font-display) 700, 24/32. */
 .panel-donut-center-total {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  line-height: 1.4;
-  color: #12233d;
+  line-height: 2rem;
+  color: var(--sp-text, #12233d);
   font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 640px) {
-  .panel-donut-center-total {
-    font-size: 1.5rem;
-    line-height: 1.33;
-  }
 }
 
 .panel-donut-tooltip {
@@ -1040,6 +1079,7 @@ button.panel-donut-center {
   line-height: 1.33;
   border-radius: 8px;
   padding: 8px 12px;
+  border: 1px solid var(--sp-border, #d8dfe8);
 }
 
 .panel-donut-tooltip-name {
@@ -1069,7 +1109,7 @@ button.panel-donut-center {
   padding: 8px 8px;
   background: transparent;
   border: none;
-  border-bottom: 1px solid #d8dfe8;
+  border-bottom: 1px solid var(--sp-border, #d8dfe8);
   font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
@@ -1078,11 +1118,16 @@ button.panel-donut-center {
 
 .panel-legend-row:hover,
 .panel-legend-row:focus-visible {
-  background: #e8f1fa;
+  background: var(--sp-row-hover, #e8f1fa);
+}
+
+.panel-legend-row:focus-visible {
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
 }
 
 .panel-legend-row--selected {
-  background: #e8f1fa;
+  background: var(--sp-row-hover, #e8f1fa);
 }
 
 .panel-legend-dot {
@@ -1096,7 +1141,7 @@ button.panel-donut-center {
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.43;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1107,7 +1152,7 @@ button.panel-donut-center {
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.43;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -1115,13 +1160,13 @@ button.panel-donut-center {
 .panel-legend-pct {
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .panel-legend-chevron {
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   font-size: 1rem;
   line-height: 1;
 }
@@ -1130,9 +1175,17 @@ button.panel-donut-center {
   margin-top: 8px;
 }
 
+.panel-btn-text.panel-donut-catalog {
+  color: var(--sp-link, #005daa);
+}
+
+.panel-btn-text.panel-donut-catalog:hover {
+  text-decoration: underline;
+}
+
 .panel-nodata-text {
   font-size: 0.875rem;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin: 8px 0;
 }
 
@@ -1157,11 +1210,16 @@ button.panel-donut-center {
 
 .panel-ticket-head h2 {
   margin: 0;
+  /* Alcance solo-tabla: el color base de .panel-card h2 lo tema el
+     equipo de chrome; esta regla (misma especificidad, posterior en el
+     archivo) garantiza Texto aquí sin tocar esa regla. */
+  color: var(--sp-text, #12233d);
 }
 
 .panel-ticket-meta {
   font-size: 0.875rem;
-  color: #5a6b80;
+  line-height: 1.43;
+  color: var(--sp-text-2, #5a6b80);
   margin: 0;
 }
 
@@ -1214,40 +1272,50 @@ button.panel-donut-center {
 .panel-table td {
   text-align: left;
   padding: 12px 16px;
-  border-bottom: 1px solid #d8dfe8;
+  border-bottom: 1px solid var(--sp-border, #d8dfe8);
   vertical-align: middle;
 }
 
 .panel-table thead th {
   height: 44px;
-  background: #f6f7f9;
+  background: var(--sp-table-head, #f6f7f9);
+  font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.33;
   letter-spacing: 0.02em;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   white-space: nowrap;
 }
 
 .panel-table tbody tr {
-  min-height: 56px;
+  /* height (no min-height: las filas de tabla ignoran min-height) actúa
+     como alto mínimo en la fila. */
+  height: 56px;
   cursor: pointer;
 }
 
-.panel-table tbody tr:hover,
+.panel-table tbody tr:hover {
+  background: var(--sp-row-hover, #e8f1fa);
+}
+
 .panel-table tbody tr:focus-visible {
-  background: #e8f1fa;
+  background: var(--sp-row-hover, #e8f1fa);
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
 }
 
 .panel-table td {
+  font-family: var(--font-body);
   font-size: 0.875rem;
   line-height: 1.43;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
 }
 
 .panel-table .num {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel-table th .panel-sort {
@@ -1258,13 +1326,19 @@ button.panel-donut-center {
   padding: 0;
   background: transparent;
   border: none;
+  border-radius: 4px;
   font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.33;
   letter-spacing: 0.02em;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   cursor: pointer;
+}
+
+.panel-table th .panel-sort:focus-visible {
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
 }
 
 .panel-table th .panel-sort.num {
@@ -1279,8 +1353,11 @@ button.panel-donut-center {
 }
 
 .panel-table-cat-line1 {
+  font-family: var(--font-body);
   font-size: 0.875rem;
+  font-weight: 400;
   line-height: 1.43;
+  color: var(--sp-text, #12233d);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1288,10 +1365,11 @@ button.panel-donut-center {
 }
 
 .panel-table-cat-line2 {
+  font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin-top: 2px;
 }
 
@@ -1303,28 +1381,40 @@ button.panel-donut-center {
 
 .panel-table tfoot .panel-total-label {
   font-size: 0.875rem;
-  color: #5a6b80;
+  line-height: 1.43;
+  color: var(--sp-text-2, #5a6b80);
 }
 
 .panel-table tfoot .panel-total-value {
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.43;
   white-space: nowrap;
+  color: var(--sp-text-2, #5a6b80);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fila del Total: separador superior de 1 px con Borde, Plus Jakarta
+   Sans 700, 18/24, en Texto. */
+.panel-table tfoot tr:last-child td {
+  border-top: 1px solid var(--sp-border, #d8dfe8);
 }
 
 .panel-table tfoot tr:last-child .panel-total-label,
 .panel-table tfoot tr:last-child .panel-total-value {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.5;
-  color: #12233d;
+  line-height: 1.33;
+  color: var(--sp-text, #12233d);
 }
 
 .panel-table-footnote {
   text-align: right;
+  font-family: var(--font-body);
   font-size: 0.75rem;
-  color: #5a6b80;
+  line-height: 1.33;
+  color: var(--sp-text-2, #5a6b80);
   margin: 8px 0 0;
 }
 
@@ -1345,7 +1435,7 @@ button.panel-donut-center {
 .panel-mobile-sort label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   flex: none;
 }
 
@@ -1354,12 +1444,18 @@ button.panel-donut-center {
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d8dfe8;
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 8px;
-  background: #ffffff;
-  color: #12233d;
+  background: var(--sp-surface, #ffffff);
+  color: var(--sp-text, #12233d);
   font-family: var(--font-body);
   font-size: 1rem;
+}
+
+.panel-mobile-sort select:focus-visible {
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
+  border-color: var(--sp-focus, #005daa);
 }
 
 .panel-ticket-cards {
@@ -1381,11 +1477,21 @@ button.panel-donut-center {
   padding: 12px 0;
   background: transparent;
   border: none;
-  border-bottom: 1px solid #d8dfe8;
+  border-bottom: 1px solid var(--sp-border, #d8dfe8);
   font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
-  color: #12233d;
+  color: var(--sp-text, #12233d);
+}
+
+.panel-ticket-card:hover {
+  background: var(--sp-row-hover, #e8f1fa);
+}
+
+.panel-ticket-card:focus-visible {
+  background: var(--sp-row-hover, #e8f1fa);
+  outline: 2px solid var(--sp-focus, #005daa);
+  outline-offset: 2px;
 }
 
 .panel-ticket-card-desc {
@@ -1403,7 +1509,7 @@ button.panel-donut-center {
   display: block;
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin-top: 4px;
   overflow: hidden;
   display: -webkit-box;
@@ -1415,7 +1521,7 @@ button.panel-donut-center {
   display: block;
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   margin-top: 4px;
 }
 
@@ -1435,12 +1541,13 @@ button.panel-donut-center {
 .panel-ticket-card-label {
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
 }
 
 .panel-ticket-card-value {
   font-size: 0.875rem;
   line-height: 1.43;
+  color: var(--sp-text, #12233d);
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
 }
@@ -1466,13 +1573,17 @@ button.panel-donut-center {
   gap: 16px;
   padding: 8px 0;
   font-size: 0.875rem;
+  line-height: 1.43;
+  color: var(--sp-text-2, #5a6b80);
 }
 
 .panel-ticket-totals-mobile .panel-total-row--grand {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  color: #12233d;
+  line-height: 1.33;
+  color: var(--sp-text, #12233d);
+  border-top: 1px solid var(--sp-border, #d8dfe8);
 }
 
 .panel-ticket-totals-mobile .panel-total-row span:last-child {
@@ -1497,7 +1608,7 @@ button.panel-donut-center {
 }
 
 .panel-empty-illustration {
-  color: #0a2e5c;
+  color: var(--sp-text, #0a2e5c);
   margin-bottom: 16px;
 }
 
@@ -1513,21 +1624,21 @@ button.panel-donut-center {
 .panel-empty p {
   font-size: 0.875rem;
   line-height: 1.43;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   max-width: 52ch;
   margin: 0 auto 20px;
 }
 
 /* ---------- Esqueletos de carga ---------- */
 .panel-skeleton {
-  background: #e8f1fa;
+  background: var(--sp-row-hover, #e8f1fa);
   border-radius: 12px;
   animation: panel-shimmer 1.2s linear infinite;
   background-image: linear-gradient(
     90deg,
-    #e8f1fa 25%,
-    #f6f7f9 50%,
-    #e8f1fa 75%
+    var(--sp-row-hover, #e8f1fa) 25%,
+    var(--sp-bg, #f6f7f9) 50%,
+    var(--sp-row-hover, #e8f1fa) 75%
   );
   background-size: 200% 100%;
 }
@@ -1576,8 +1687,8 @@ button.panel-donut-center {
   grid-template-columns: 1fr;
   gap: 12px;
   padding: 20px;
-  background: #ffffff;
-  border: 1px solid #d8dfe8;
+  background: var(--sp-surface, #ffffff);
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -1609,8 +1720,8 @@ button.panel-donut-center {
 
 .panel-skeleton-table {
   padding: 20px;
-  background: #ffffff;
-  border: 1px solid #d8dfe8;
+  background: var(--sp-surface, #ffffff);
+  border: 1px solid var(--sp-border, #d8dfe8);
   border-radius: 12px;
 }
 
@@ -1623,7 +1734,7 @@ button.panel-donut-center {
 .panel-legal {
   font-size: 0.75rem;
   line-height: 1.33;
-  color: #5a6b80;
+  color: var(--sp-text-2, #5a6b80);
   text-align: center;
   margin: 24px 0 8px;
 }
