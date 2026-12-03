@@ -112,3 +112,19 @@ En reposo el botón se ve más pequeño y tenue (escala 0.9, opacidad 0.7); al p
 ## Pantalla Inicia sesión rediseñada (2 dic 2026, por especificación de Daniel)
 
 Pantalla oscura (#0A1A2D) con contenedor de 400 px centrado. Orden: volver, logo vertical 150 px (siempre variante reverso, porque la clara no se lee sobre fondo oscuro), título "Inicia sesión" 28 px/800, subtítulo "Entra para llevar el control de tu membresía.", tarjeta #12284A (radio 18 px, padding 20 px) con botones sociales, separador "o con tu correo" (role="separator"), campos Correo (placeholder tu@correo.com, inputmode email) y Contraseña (toggle Mostrar/Ocultar con aria-pressed, padding-right 84 px), enlace nuevo "¿Olvidaste tu contraseña?" con href="#" (NO existe ruta de recuperación en la app), botón "Entrar con correo", "¿No tienes cuenta? Crea una" (solo "Crea una" es el botón). Aviso legal movido DEBAJO de la tarjeta; "Solo pruebas" y la línea blanca eliminados; demo ahora es el enlace de texto "Probar con datos de ejemplo" (sigue gated por VITE_DEMO_MODE, solo fuera de producción). Bordes de campos y botones en #55759E porque #4A6A94 no cumple 3:1 (2.65:1 sobre tarjeta, 2.91:1 sobre campo). **Punto sin cumplir: el acceso biométrico NO existe en la app — no hay icono, detección ni lógica de huella/rostro/passkey en ningún archivo — por lo que no había nada que conservar; el campo de correo quedó con padding-right 14 px (el estado "icono oculto" de la tarea). Si Daniel quiere el acceso biométrico, es una función nueva (WebAuthn), no un cambio de diseño.**
+
+## Dashboard + catálogo (decisión 2 dic 2026, junta con el socio)
+
+- La plataforma actual replica la funcionalidad que ya incluye la app de Costco. El diferenciador que hace que los clientes quieran contratar SocioPlus será:
+  1. **Dashboard**: compras en tablas + gráficas dinámicas.
+  2. **Catálogo de productos en 3 niveles**: Departamento / Categoría / Marca (ej. Electrónicos / Televisores / Samsung).
+- Pendiente: origen de los datos del catálogo (¿se construye desde los tickets escaneados por OCR o se precarga un catálogo semilla?). También qué gráficas van primero.
+
+## Panel + Catálogo implementados (2 dic 2026, 23:30 EST)
+
+- **Adapter** `frontend/src/dashboardPayload.js`: normaliza los datos del panel (tickets, montos, categorías) para el dashboard y el catálogo. Verificado con node (37/37: sin IVA 13089.00, cashback 261.78, remanente 338.22, progreso 21.81%).
+- **Panel** (`pages/Dashboard.jsx` reescrito + `components/DonutChart.jsx` nuevo con Recharts + `components/FilterBar.jsx` nuevo + `pages/panel.css` nuevo): gráficas dinámicas (dona por categoría), filtros y tablas de compras. `components/ProgressBar.jsx` ganó el tono `dark`; los tonos `light`/`hero` quedaron intactos.
+- **Catálogo** (`pages/Catalogo.jsx`, `components/ProductSheet.jsx`, `pages/catalog.css` nuevos; ruta `/panel/catalogo` en `App.jsx`): 3 niveles Departamento / Categoría / Marca.
+- **Recharts** instalado (`^3.11.3`): `frontend/package.json` y `frontend/package-lock.json` actualizados. Build de pruebas con `VITE_DEMO_MODE=true npm run build` pasó sin errores (783 módulos, JS `index-XgbIsXg2.js`, CSS `index-Bd3SDoNh.css`; solo avisos: chunk >500 kB y dynamic-import de `demo.js`/`api.js`).
+- **Desviaciones conocidas**: "Periodo de mi membresía" sin restricción de fecha; KPIs en "—" sin resultados; RewardCard conserva su barra interna tono hero junto a la ProgressBar dark; mosaicos de tablet en 2 columnas; buscador fijo top 53 px; nodo sin artículos muestra "0 productos".
+- **Pendiente**: verificación visual a 320/375/768/1024/1440; el filtro de tienda sigue fuera del alcance por no existir el campo en el payload.

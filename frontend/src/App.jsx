@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Catalogo from './pages/Catalogo.jsx';
 import Tickets from './pages/Tickets.jsx';
 import Simulador from './pages/Simulador.jsx';
 import Landing from './pages/Landing.jsx';
@@ -155,6 +156,16 @@ export default function App() {
           <ProtectedRoute>
             <AppShell>
               <Dashboard />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/panel/catalogo"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <Catalogo />
             </AppShell>
           </ProtectedRoute>
         }
