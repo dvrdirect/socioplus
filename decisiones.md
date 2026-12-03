@@ -141,3 +141,11 @@ Pantalla oscura (#0A1A2D) con contenedor de 400 px centrado. Orden: volver, logo
 - **KPIs**: cifra Plus Jakarta Sans 700, 32/40; mismo alto en las tres tarjetas (grid stretch).
 - **Banner de pruebas**: un solo estilo (fondo #E8F1FA, texto #0A2E5C); se eliminó la línea bajo el banner (era el borde inferior del encabezado, `.app-header:has(.demo-banner)` sin borde).
 - **Sin tocar**: Catálogo, bug del filtro por árbol, 404.html. Pendiente: verificación visual a 1280 y 320 px.
+
+## Corrección de 2 defectos visuales del Panel (3 dic 2026, madrugada)
+
+Verificación en vivo de escritorio tras las 9 correcciones (panel con $13,089.00 / $261.78 / $338.22 / 21.81%):
+
+- **Defecto A — relleno de la barra invisible en la sección oscura (REAL):** causa raíz: `.progress--dark` (panel.css) y `.progress` (index.css) tienen la misma especificidad (0,1,0) y panel.css se concatena ANTES que index.css en el bundle compilado (verificado en el CSS: `.progress--dark` en la posición 14679, `.progress` en 47235), así que el fondo claro `#E8F1FA` de `.progress` ganaba la cascada: la pista quedaba clara con relleno claro encima y el avance no se distinguía (el ancho sí se aplicaba: `max(21.81%, 6px)`). Corrección: selector duplicado `.progress.progress--dark` (0,2,0), que gana sin importar el orden del bundle. Sin cambios en JSX ni en los tonos light/hero; el globo y los nodos no se tocaron.
+- **Defecto B — rosa sobre oscuro en el hito "Inicio" (REAL):** la lista de hitos del panel reutiliza `.milestones--hero` de index.css, cuyo "cumplido" es rosa `#FF6B86` (fondo del icono y color del importe "$0"); el pendiente usaba círculo vino `#6B4A5D` y el estado gris rosado `#D6C3CD`. Corrección en panel.css, solo bajo `.panel-dark` (la RewardCard de la landing no cambia): icono cumplido verde `#17703F` con palomita blanca, importe cumplido en blanco; icono pendiente `#1E3A63` con borde claro e icono `#E8F1FA`; estado en `#C5D3E6`. Contrastes ≥4.5:1 (verde/blanco 5.40:1; #C5D3E6 ~11:1 sobre #0A1A2D). El borde superior rojo del KPI "Cashback generado" no se tocó (intencional, spec §1).
+- **Publicado:** main `93ba6be9` (panel.css) y gh-pages `4d975090` (build `index-6paxSTYk.css` / `index-CimTsFMl.js`); decisiones.md en main aparte. Verificado en vivo contra el bundle nuevo.
