@@ -83,7 +83,6 @@ export default function RewardCard({ reward = 0, goal = 1200, chip, variant }) {
           </ul>
         </>
       )}
-      <p className="hero-footer">Máximo al año: $10,000</p>
     </div>
   );
 }

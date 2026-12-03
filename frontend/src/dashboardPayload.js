@@ -10,17 +10,32 @@ export const MEMBERSHIP = {
 };
 
 /* Rampa de la dona "¿En qué gastas?" por tema (spec sistema de dos
-   temas). La rampa clara es la original; la oscura vive en la misma
-   familia azul. El 6º color oscuro (#6C8CD8, azul índigo) se eligió
-   porque cumple 4.47:1 contra la superficie oscura #12284A (mínimo
-   3:1) y se distingue por matiz de su vecino #5C9AD1 (azul puro) y de
-   #7FB0DB; el equipo de temas lo replica como --sp-chart-6 oscuro.
+   temas). Matices diversos, sin rojo ni verde. REGLA (Daniel, dic
+   2026): máximo 4 segmentos de color + "Otros" (todo lo menor al 3%
+   del total del nivel y, si hay más de 4 categorías, las restantes
+   más allá de las 4 mayores van a "Otros"; la agrupación vive en
+   groupSegments() de components/DonutChart.jsx).
+   DISCREPANCIA: la lista aprobada trae 5 colores para un tope de 4
+   segmentos. Se implementan los 4 PRIMEROS en el orden dado; el 5º
+   (ámbar #B45309 claro / #FBBF24 oscuro) queda guardado en
+   DONUT_FIFTH_* solo para el caso de que el tope suba a 5.
+   Contraste verificado con contrast-check.js (mínimo 3:1 contra la
+   superficie del tema). RAMPA CLARA vs #FFFFFF: #0A2E5C 13.48:1,
+   #005DAA 6.67:1, #3A84C4 3.98:1, #0F766E 5.47:1, ámbar #B45309
+   5.02:1, Otros #5A6B80 5.46:1 — los 5 matices pasan SIN ajuste.
+   RAMPA OSCURA vs #12284A: #E8F1FA 12.88:1, #7FB0DB 6.40:1, #3A84C4
+   3.70:1, #2DD4BF 7.90:1, ámbar #FBBF24 8.81:1, Otros #8A9BB0 5.18:1.
    DONUT_COLORS / OTHER_COLOR quedan como alias de la rampa clara
    para no romper otros usos. */
-export const DONUT_COLORS_LIGHT = ["#005DAA", "#0A2E5C", "#3A84C4", "#7FB0DB", "#A9C9E6", "#5A6B80"];
-export const DONUT_COLORS_DARK = ["#E8F1FA", "#7FB0DB", "#3A84C4", "#A9C9E6", "#5C9AD1", "#6C8CD8"];
-export const OTHER_COLOR_LIGHT = "#D8DFE8";
+export const DONUT_COLORS_LIGHT = ["#0A2E5C", "#005DAA", "#3A84C4", "#0F766E"];
+export const DONUT_COLORS_DARK = ["#E8F1FA", "#7FB0DB", "#3A84C4", "#2DD4BF"];
+export const OTHER_COLOR_LIGHT = "#5A6B80";
 export const OTHER_COLOR_DARK = "#8A9BB0";
+/* 5º matiz reservado (ámbar): NO forma parte de la rampa activa con
+   tope de 4 segmentos; solo se usaría si el tope sube a 5. Ratios:
+   #B45309 5.02:1 vs #FFFFFF; #FBBF24 8.81:1 vs #12284A. */
+export const DONUT_FIFTH_LIGHT = "#B45309";
+export const DONUT_FIFTH_DARK = "#FBBF24";
 export const DONUT_COLORS = DONUT_COLORS_LIGHT;
 export const OTHER_COLOR = OTHER_COLOR_LIGHT;
 /* Superficie de la tarjeta por tema: el trazo entre segmentos de la

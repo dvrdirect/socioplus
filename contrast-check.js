@@ -21,16 +21,22 @@ const LIGHT = {
   text: '#12233D', text2: '#5A6B80', link: '#005DAA', rowHover: '#E8F1FA',
   success: '#17703F', focus: '#005DAA', primary: '#005DAA', onPrimary: '#FFFFFF',
   reward: '#D3202F',
-  chart: ['#005DAA', '#0A2E5C', '#3A84C4', '#7FB0DB', '#A9C9E6', '#5A6B80'],
-  chartOther: '#D8DFE8',
+  chart: ['#0A2E5C', '#005DAA', '#3A84C4', '#0F766E'],
+  chartOther: '#5A6B80',
+  // 5º matiz reservado (ámbar): fuera de la rampa activa (tope de 4
+  // segmentos + Otros); solo se usaría si el tope sube a 5.
+  chartFifth: '#B45309',
 };
 const DARK = {
   bg: '#0A1A2D', surface: '#12284A', tableHead: '#0A1A2D', border: '#2A4670',
   text: '#F6F7F9', text2: '#A9B8CC', link: '#7FB0DB', rowHover: '#1A3560',
   success: '#4CC38A', focus: '#E8F1FA', primary: '#005DAA', onPrimary: '#FFFFFF',
   reward: '#D3202F',
-  chart: ['#E8F1FA', '#7FB0DB', '#3A84C4', '#A9C9E6', '#5C9AD1', '#6C8CD8'],
+  chart: ['#E8F1FA', '#7FB0DB', '#3A84C4', '#2DD4BF'],
   chartOther: '#8A9BB0',
+  // 5º matiz reservado (ámbar): fuera de la rampa activa (tope de 4
+  // segmentos + Otros); solo se usaría si el tope sube a 5.
+  chartFifth: '#FBBF24',
 };
 
 let failures = 0;
@@ -62,6 +68,9 @@ for (const [name, T] of [['claro', LIGHT], ['oscuro', DARK]]) {
   T.chart.forEach((c, i) =>
     check(name, `--sp-chart-${i + 1}`, c, '--sp-surface', T.surface, 3));
   check(name, '--sp-chart-other', T.chartOther, '--sp-surface', T.surface, 3);
+  // 5º matiz reservado (ámbar): se verifica aunque no esté en la rampa
+  // activa, para dejar constancia de que pasaría si el tope sube a 5.
+  check(name, '--sp-chart-5 (reserva)', T.chartFifth, '--sp-surface', T.surface, 3);
 }
 
 // Banner oscuro (demo/offline en oscuro: texto --sp-text sobre --sp-row-hover;

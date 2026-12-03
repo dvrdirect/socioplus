@@ -362,7 +362,10 @@ body:has(.panel) {
   display: flex;
   gap: 6px;
   align-items: flex-start;
-  color: var(--sp-reward, #d3202f);
+  /* Texto (y ⚠) de error: token --sp-error, #d3202f en claro y #ff8a80
+     en oscuro (6.44:1 sobre la superficie oscura). No usar --sp-reward
+     aquí: ese es el rojo de acento/borde, que en oscuro da 2.81:1. */
+  color: var(--sp-error, #d3202f);
   font-size: 0.75rem;
   line-height: 1.33;
   margin: 0;
@@ -1196,7 +1199,10 @@ button.panel-donut-center {
 
 .panel-nodata p {
   font-size: 0.875rem;
-  color: #5a6b80;
+  /* Antes color fijo #5a6b80: en oscuro daba 2.70:1 sobre la superficie
+     #12284a (texto oscuro sobre tarjeta oscura). Ahora token de texto
+     secundario del tema (7.29:1 en oscuro). */
+  color: var(--sp-text-2, #5a6b80);
   margin: 0 0 8px;
 }
 

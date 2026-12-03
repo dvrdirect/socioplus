@@ -55,6 +55,11 @@
    sistema oscuro) repiten los valores oscuros, una vez por selector.
    --sp-chart-6 oscuro es #6c8cd8, valor acordado por el equipo de la dona
    (dashboardPayload.js: 4.47:1 sobre la superficie oscura #12284a).
+   --sp-error es #d3202f en claro y #ff8a80 en oscuro (6.44:1 sobre la
+   superficie oscura #12284a): SOLO texto e iconos de error. El rojo de
+   acento y bordes decorativos sigue siendo --sp-reward #d3202f en ambos
+   temas (no confundir: #d3202f da 2.81:1 sobre #12284a y no sirve como
+   texto en oscuro).
    --color-* redefinidas por tema (qué cambió y por qué):
    - bg, surface, surface-raised, border, text, text-muted, success: mapeo
      1:1 a los tokens del contrato (surface-raised se unifica con surface;
@@ -95,6 +100,7 @@
   --sp-primary-hover: #004578;
   --sp-on-primary: #ffffff;
   --sp-reward: #d3202f;
+  --sp-error: #d3202f;
   --sp-chart-1: #005daa;
   --sp-chart-2: #0a2e5c;
   --sp-chart-3: #3a84c4;
@@ -145,6 +151,7 @@
   --sp-primary-hover: #004578;
   --sp-on-primary: #ffffff;
   --sp-reward: #d3202f;
+  --sp-error: #ff8a80;
   --sp-chart-1: #e8f1fa;
   --sp-chart-2: #7fb0db;
   --sp-chart-3: #3a84c4;
@@ -201,6 +208,7 @@
     --sp-primary-hover: #004578;
     --sp-on-primary: #ffffff;
     --sp-reward: #d3202f;
+    --sp-error: #ff8a80;
     --sp-chart-1: #e8f1fa;
     --sp-chart-2: #7fb0db;
     --sp-chart-3: #3a84c4;
@@ -1257,6 +1265,11 @@ button:disabled,
   }
 }
 
+/* Reserva inferior en móvil (84 px + safe-area, ≥80 px): despeja la
+   barra inferior (56 px) y deja los últimos controles por encima de la
+   zona del botón flotante de WhatsApp (fijo, centrado vertical, 56 px),
+   sin tapar el botón «Filtros» ni los controles del final de la página.
+   En escritorio (≥900 px) no hay barra inferior: 24 px. */
 .app-main {
   flex: 1;
   width: 100%;

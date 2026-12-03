@@ -12,13 +12,14 @@ import {
 import { getResolvedTheme } from '../theme.js';
 
 /* Dona jerárquica de gastos (spec §1.7): 3 niveles (departamento →
-   categoría → marca), máximo 6 segmentos + "Otros" (agrupa lo que es
-   menor al 3% del total del nivel; "Otros" no es navegable). El rojo de
-   recompensa no se usa en la gráfica. La leyenda es la alternativa
-   equivalente: misma información y mismas acciones que los segmentos.
-   Props: hierarchy (gastos_por_categoria_jerarquica del payload),
-   total (total del nivel raíz, para el aria-label) y onOpenCatalog
-   (path de nombres -> abre el catálogo en ese nivel). */
+   categoría → marca), máximo 4 segmentos + "Otros" (agrupa lo que es
+   menor al 3% del total del nivel y, si hay más de 4 categorías, las
+   restantes más allá de las 4 mayores; "Otros" no es navegable). El
+   rojo de recompensa no se usa en la gráfica. La leyenda es la
+   alternativa equivalente: misma información y mismas acciones que
+   los segmentos. Props: hierarchy (gastos_por_categoria_jerarquica
+   del payload), total (total del nivel raíz, para el aria-label) y
+   onOpenCatalog (path de nombres -> abre el catálogo en ese nivel). */
 
 /* Tema resuelto ('light' | 'dark') para elegir la rampa de la dona y
    el trazo entre segmentos. Fuente principal: getResolvedTheme() de
@@ -109,7 +110,7 @@ function normalize(hierarchy) {
   }));
 }
 
-/* Segmentos por orden descendente de monto; lo que no cabe en los 6
+/* Segmentos por orden descendente de monto; lo que no cabe en los 4
    primeros o es menor al 3% del total del nivel va a "Otros". El nodo
    de mayor monto siempre se conserva aunque sea menor al 3%. */
 function groupSegments(nodes, total) {
@@ -119,7 +120,7 @@ function groupSegments(nodes, total) {
   const kept = [];
   let otherTotal = 0;
   for (const n of sorted) {
-    if ((kept.length < 6 && total > 0 && n.total / total >= 0.03) || kept.length === 0) {
+    if ((kept.length < 4 && total > 0 && n.total / total >= 0.03) || kept.length === 0) {
       kept.push(n);
     } else {
       otherTotal += n.total;
