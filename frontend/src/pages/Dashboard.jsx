@@ -365,7 +365,7 @@ export default function Dashboard() {
       status:
         cashbackValue >= extraCost
           ? 'Recuperada'
-          : `Faltan ${money0(extraCost - cashbackValue)}`
+          : `Faltan ${formatMoney(extraCost - cashbackValue)}`
     },
     {
       value: 100,
@@ -375,7 +375,7 @@ export default function Dashboard() {
       status:
         cashbackValue >= annualCap
           ? 'Alcanzado'
-          : `Faltan ${money0(annualCap - cashbackValue)}`
+          : `Faltan ${formatMoney(annualCap - cashbackValue)}`
     }
   ];
 
@@ -566,11 +566,12 @@ export default function Dashboard() {
           Tu membresía Ejecutiva
         </h2>
         <div className="panel-dark-grid">
-          {/* RewardCard SIN modificar: solo recibe el cashback del payload.
-              Su barra interna (tono hero) y su lista de hitos (Dorada /
-              Ejecutiva) son las suyas; la barra del panel es la
-              ProgressBar en tono dark de la columna derecha. */}
+          {/* RewardCard en variante "panel": sin mini barra ni lista de
+              hitos (la única barra es la ProgressBar en tono dark de la
+              columna derecha) y sin el subtítulo "de $1,200 para la
+              membresía". La variante por omisión (landing) no cambia. */}
           <RewardCard
+            variant="panel"
             reward={cashbackValue}
             chip={isDemo ? 'Ejemplo ilustrativo' : undefined}
           />
@@ -583,7 +584,7 @@ export default function Dashboard() {
                 : recovered
                   ? '¡Tu membresía Ejecutiva ya se pagó sola!'
                   : remanente !== null
-                    ? `Te faltan ${formatMoney(remanente)} para recuperar el costo extra de tu membresía Ejecutiva`
+                    ? `Te faltan ${formatMoney(remanente)} para recuperar tu membresía Ejecutiva`
                     : 'Aún no tienes tickets registrados'}
             </p>
             <ProgressBar

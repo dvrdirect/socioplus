@@ -128,3 +128,16 @@ Pantalla oscura (#0A1A2D) con contenedor de 400 px centrado. Orden: volver, logo
 - **Recharts** instalado (`^3.11.3`): `frontend/package.json` y `frontend/package-lock.json` actualizados. Build de pruebas con `VITE_DEMO_MODE=true npm run build` pasó sin errores (783 módulos, JS `index-XgbIsXg2.js`, CSS `index-Bd3SDoNh.css`; solo avisos: chunk >500 kB y dynamic-import de `demo.js`/`api.js`).
 - **Desviaciones conocidas**: "Periodo de mi membresía" sin restricción de fecha; KPIs en "—" sin resultados; RewardCard conserva su barra interna tono hero junto a la ProgressBar dark; mosaicos de tablet en 2 columnas; buscador fijo top 53 px; nodo sin artículos muestra "0 productos".
 - **Pendiente**: verificación visual a 320/375/768/1024/1440; el filtro de tienda sigue fuera del alcance por no existir el campo en el payload.
+
+## Correcciones del Panel por especificación de Daniel (2 dic 2026, 23:58 EST)
+
+- **Fondo de página #F6F7F9** (antes oscuro cuando el sistema está en modo oscuro): `body:has(.panel)`; solo la sección "Tu membresía Ejecutiva" es oscura (#0A1A2D, radio 16, padding 20/32). Navegación en azul marino #0A2E5C con texto blanco y logo reverso, solo en la ruta del panel (`.app-shell:has(.panel)`).
+- **Alineación**: encabezado, contenido y banner de pruebas en el mismo contenedor centrado de 1200 px, márgenes laterales 16/24/32 px.
+- **Una sola meta**: el mensaje principal es "Te faltan $X.XX para recuperar tu membresía Ejecutiva" (remanente dinámico, 2 decimales); se quitó "de $1,200 para la membresía". Hitos únicos en toda la pantalla: Inicio $0, Membresía recuperada $600, Tope anual $1,200. "Membresía Dorada" ya no aparece en el panel.
+- **Dinero con 2 decimales**: los estados de hito usan `formatMoney` ("Faltan $348.78", "Faltan $948.78"); las etiquetas de nodo $0/$600/$1,200 se quedan como están escritas.
+- **Una sola ProgressBar**: `RewardCard` ganó la variante `variant="panel"` (sin mini barra, sin lista de hitos, sin subtítulo; conserva título, cifra de cashback y "Máximo al año: $10,000"). La variante por omisión (landing, vino/rosa) no cambia.
+- **Paleta RewardCard en el panel**: tarjeta #12284A con borde izquierdo de 4 px #D3202F, cifra en blanco, chip "Ejemplo ilustrativo" en #E8F1FA/#0A2E5C, sin rosa ni vino.
+- **Filtros**: 44 px de alto, texto 16 px, etiquetas Inter 600 12/16 #5A6B80; deshabilitado con texto #5A6B80 al 60% y borde #D8DFE8; botón "Filtros" con hoja inferior en móvil (ya existía, se verificó).
+- **KPIs**: cifra Plus Jakarta Sans 700, 32/40; mismo alto en las tres tarjetas (grid stretch).
+- **Banner de pruebas**: un solo estilo (fondo #E8F1FA, texto #0A2E5C); se eliminó la línea bajo el banner (era el borde inferior del encabezado, `.app-header:has(.demo-banner)` sin borde).
+- **Sin tocar**: Catálogo, bug del filtro por árbol, 404.html. Pendiente: verificación visual a 1280 y 320 px.

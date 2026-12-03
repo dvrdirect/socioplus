@@ -108,7 +108,11 @@ function AppShell({ children }) {
           )}
         </div>
         {DEMO_ENABLED && isDemo() && (
-          <p className="demo-banner">Modo de pruebas: estás viendo datos de ejemplo.</p>
+          <p className="demo-banner">
+            <span className="demo-banner-inner">
+              Modo de pruebas: estás viendo datos de ejemplo.
+            </span>
+          </p>
         )}
       </header>
 
