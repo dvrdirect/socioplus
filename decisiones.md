@@ -149,3 +149,72 @@ Verificación en vivo de escritorio tras las 9 correcciones (panel con $13,089.0
 - **Defecto A — relleno de la barra invisible en la sección oscura (REAL):** causa raíz: `.progress--dark` (panel.css) y `.progress` (index.css) tienen la misma especificidad (0,1,0) y panel.css se concatena ANTES que index.css en el bundle compilado (verificado en el CSS: `.progress--dark` en la posición 14679, `.progress` en 47235), así que el fondo claro `#E8F1FA` de `.progress` ganaba la cascada: la pista quedaba clara con relleno claro encima y el avance no se distinguía (el ancho sí se aplicaba: `max(21.81%, 6px)`). Corrección: selector duplicado `.progress.progress--dark` (0,2,0), que gana sin importar el orden del bundle. Sin cambios en JSX ni en los tonos light/hero; el globo y los nodos no se tocaron.
 - **Defecto B — rosa sobre oscuro en el hito "Inicio" (REAL):** la lista de hitos del panel reutiliza `.milestones--hero` de index.css, cuyo "cumplido" es rosa `#FF6B86` (fondo del icono y color del importe "$0"); el pendiente usaba círculo vino `#6B4A5D` y el estado gris rosado `#D6C3CD`. Corrección en panel.css, solo bajo `.panel-dark` (la RewardCard de la landing no cambia): icono cumplido verde `#17703F` con palomita blanca, importe cumplido en blanco; icono pendiente `#1E3A63` con borde claro e icono `#E8F1FA`; estado en `#C5D3E6`. Contrastes ≥4.5:1 (verde/blanco 5.40:1; #C5D3E6 ~11:1 sobre #0A1A2D). El borde superior rojo del KPI "Cashback generado" no se tocó (intencional, spec §1).
 - **Publicado:** main `93ba6be9` (panel.css) y gh-pages `4d975090` (build `index-6paxSTYk.css` / `index-CimTsFMl.js`); decisiones.md en main aparte. Verificado en vivo contra el bundle nuevo.
+
+## Sistema de dos temas claro/oscuro — cierre (3 dic 2026, madrugada)
+
+Cuarto y último equipo: tokenizó el chrome restante del Panel, calculó contrastes, compiló, publicó y verificó a nivel de bundle. Los tres equipos anteriores entregaron: temas (`theme.js` + tokens `--sp-*` en `index.css` + selector en el menú Cuenta), dona (rampas LIGHT/DARK + región dona de panel.css) y tabla (región tabla de panel.css).
+
+**Hallazgo previo al push: los equipos 1–3 no habían subido su trabajo.** El head remoto de `main` seguía en `2b848c0c` (decisiones.md del arreglo de los 2 defectos) y `frontend/src/theme.js` no existía en remoto; `index.css`, `App.jsx`, `main.jsx`, `dashboardPayload.js`, `DonutChart.jsx` y `Landing.jsx` locales diferían del remoto. Verificado por comparación archivo por archivo contra el head remoto (script `/tmp/diff_remote.py`): todo lo demás estaba idéntico. Por eso el push a `main` incluye los archivos de los tres equipos además de los de este cierre — de lo contrario `main` quedaba inconsistente (panel.css referencia tokens `--sp-*` que no existirían en el `index.css` remoto, y `DonutChart.jsx` importa `theme.js` inexistente). `Landing.jsx` solo trae 3 líneas de copy ya aprobado (eyebrow "Seguimiento de tu recompensa", titular "…membresía Ejecutiva…", subtítulo con "por foto o con el XML de tu factura") que tampoco se habían subido. El build de `gh-pages` ya servía ese copy en vivo antes de este push, así que no es un cambio nuevo de cara al usuario.
+
+### 1. Tokens aplicados (chrome del Panel, `pages/panel.css`, 48 reemplazos)
+
+No se tocaron las regiones de dona ni de tabla, ni `index.css`, `App.jsx` ni `DonutChart.jsx`. Todos los valores llevan respaldo claro (`var(--sp-x, #valor-claro-original)`). La cascada `.card` (index.css, `--color-surface`/`--color-border`) vs `.panel-card` (panel.css, `--sp-surface`/`--sp-border`) ya no produce superficies oscuras con texto claro: ambas resuelven a los mismos valores por tema.
+
+| Zona | Reglas | Tokens |
+|---|---|---|
+| Página y pie del panel | `body:has(.panel)`, `.app-footer` (color y borde) | `--sp-bg`, `--sp-text-2`, `--sp-border` |
+| Encabezado | `.panel-title`, `.panel-subtitle` | `--sp-text`, `--sp-text-2` |
+| Botones | `.panel-btn-primary` (+hover/active), `.panel-btn-secondary` (+hover/active), `.panel-btn-text`, `.panel-filters-count` | `--sp-primary`, `--sp-primary-hover`, `--sp-on-primary`, `--sp-surface`, `--sp-link`, `--sp-row-hover` |
+| Estados | `.panel-offline` (fondo/texto), `.panel-error` (+h2, p) | `--sp-row-hover`, `--sp-text`, `--sp-surface`, `--sp-reward` (borde), `--sp-text-2` |
+| Filtros | contenedor desktop, etiquetas, inputs/selects, foco, deshabilitado, `aria-invalid`, error, ruta, hoja móvil (fondo, título, pie), chips y su botón quitar | `--sp-surface`, `--sp-border`, `--sp-text-2`, `--sp-text`, `--sp-focus`, `--sp-bg`, `--sp-reward`, `--sp-primary`, `--sp-on-primary`, `--sp-row-hover` |
+| KPIs | tarjeta (fondo/borde), icono, etiqueta, cifra, cifra cumplida, apoyo | `--sp-surface`, `--sp-border`, `--sp-row-hover`, `--sp-link`, `--sp-text-2`, `--sp-text`, `--sp-success` |
+| KPI cashback | `.panel-kpi--reward` borde superior 4 px rojo | `--sp-reward` — CONSERVADO, intencional del spec §1 (acento, nunca texto) |
+| Sección membresía | `.panel-dark` (ver decisión abajo) | borde en oscuro `--sp-border` |
+| Tarjetas de sección | `.panel-card`, `.panel-card h2` | `--sp-surface`, `--sp-border`, `--sp-text` |
+| Estado vacío | ilustración, párrafo | `--sp-text`, `--sp-text-2` |
+| Esqueletos | `.panel-skeleton` (base + degradado shimmer), `.panel-skeleton-donut`, `.panel-skeleton-table` | `--sp-row-hover`, `--sp-bg`, `--sp-surface`, `--sp-border` |
+| Aviso legal | `.panel-legal` | `--sp-text-2` |
+
+**Intencionalmente SIN tokenizar (colores fijos, con comentario en el CSS):** cabecera navy `#0A2E5C` con texto blanco en ambos temas (el marino se lee igual sobre página clara y oscura; blanco 13.48:1); todo el interior de `.panel-dark` (RewardCard `#12284A` con borde rojo, textos `#FFFFFF`/`#C5D3E6`, chip `#E8F1FA`/`#0A2E5C`, ProgressBar dark `#1E3A63`/`#E8F1FA`, hitos con verde `#17703F`, globo blanco, etiquetas de nodo blancas) porque la sección es oscura por diseño en ambos temas; el anillo de foco `.panel-dark :focus-visible` sigue `#E8F1FA` fijo (`--sp-focus` en claro es `#005DAA`, invisible sobre `#0A1A2D`); sombras `rgba(10,46,92,0.06)` y scrim `rgba(10,26,45,0.5)` (efectos, no superficies). El toast vive en `index.css` (`.toast`, ya temático) y no tiene reglas en panel.css.
+
+**Decisión — sección "Tu membresía Ejecutiva" en tema oscuro:** en tema claro queda EXACTAMENTE como Daniel la aprobó (fondo `#0A1A2D`, RewardCard `#12284A` con borde rojo, textos claros). En tema oscuro la página ya es `#0A1A2D`, así que la sección conserva su fondo aprobado y se distingue con un borde de 1 px en `--sp-border` (`#2A4670`), aplicado solo con `:root[data-theme='dark']` y con la media query para `[data-theme='auto']`. En claro NO lleva borde. El borde mide 1.84:1 contra la página (divisor sutil, ver §2); la distinción principal la dan el contenido y la RewardCard interior, igual que en claro la tarjeta `#12284A` se distingue de la sección `#0A1A2D` por solo 1.22:1 por diseño aprobado.
+
+### 2. Contrastes calculados (script `contrast-check.js` en la raíz del repo, `node contrast-check.js`)
+
+Mínimos: texto 4.5:1, gráfica/bordes/foco 3:1. **Todos los pares del contrato pasan**, salvo la rampa clara de la dona (ver desviación 1).
+
+| Par | Claro | Oscuro |
+|---|---|---|
+| `--sp-text` sobre `--sp-bg` / `--sp-surface` | 14.69 / 15.75 | 16.35 / 13.72 |
+| `--sp-text-2` sobre `--sp-bg` / `--sp-surface` | 5.09 / 5.46 | 8.69 / 7.29 |
+| `--sp-link` sobre `--sp-bg` / `--sp-surface` | 6.23 / 6.67 | 7.62 / 6.40 |
+| `--sp-success` sobre `--sp-bg` / `--sp-surface` | 5.72 / 6.13 | 7.91 / 6.64 |
+| Blanco sobre `--sp-primary` | 6.67 | 6.67 |
+| `--sp-focus` sobre `--sp-surface` / `--sp-bg` | 6.67 / 6.23 | 12.88 / 15.35 |
+| Rampa dona 1–6 + Otros sobre `--sp-surface` | 6.67 / 13.48 / 3.98 / **2.30** / **1.72** / 5.46 / **1.34** | 12.88 / 6.40 / 3.70 / 8.53 / 4.90 / 4.47 / 5.18 |
+| Banner (texto sobre fondo) | `#0A2E5C` sobre `#E8F1FA`: 11.80 | `--sp-text` sobre `--sp-row-hover`: 11.38 |
+
+Extras medidos (informativos): `--sp-reward` sobre superficie 5.23 (claro) / **2.81** (oscuro); `--sp-border` sobre superficie 1.34 (claro) / 1.55 (oscuro); borde `.panel-dark` en oscuro 1.84; blanco sobre navy del header 13.48; fila seleccionada del catálogo con `--sp-link` sobre tinte 5.21 (con `--sp-border` habría sido 1.26); relleno ProgressBar tono por defecto en oscuro 1.79 (ver desviación 3).
+
+### 3. Catálogo mínimo (`pages/catalog.css`, 5 reglas)
+
+`--color-primary` como texto pasaba a `--sp-link`: migas `.catalogo-miga` (l. 163), monograma `.catalogo-monograma` (l. 387), enlace de ruta `.product-sheet-ruta-enlace` (l. 621). Bordes: foco del buscador (l. 64) a `--sp-focus` (es indicador de foco; `--sp-border` daría ~1.5:1 sobre la superficie oscura); borde izquierdo de fila seleccionada (l. 815) a `--sp-link` y NO a `--sp-border`: medido, `--sp-border` (`#2A4670`) sobre el tinte oscuro (`#16385C`) da 1.26:1, peor que el original, mientras `--sp-link` da 5.21:1. Queda como texto/fondo el uso de `--color-primary` en `.catalogo-vista-btn[aria-pressed='true']` (fondo `#005DAA` con texto blanco, 6.67:1 en ambos temas) y `--color-primary-tint` como fondos (ya temático). No se tocó el bug del filtro por árbol. Otros usos de `--color-primary` como texto fuera del panel: ninguno — en `index.css` solo aparece como fondo de relleno (`.progress-fill`, `.progress-node--done`, `.milestone-icon--done`), `accent-color` del checkbox y definición del token.
+
+### 4. Script inline anti-flash (`frontend/index.html`)
+
+Se añadió en `<head>` un script mínimo que fija `data-theme` desde `localStorage` (`socioplus-theme`, o `'auto'` si no hay valor válido) antes del primer pintado; `main.jsx` sigue aplicando `applyTheme()` antes del render. Sin valor guardado el tema es `'auto'`, igual que en `theme.js`.
+
+### 5. Build y publicación
+
+- Build: `VITE_DEMO_MODE=true npm run build` OK (7.10 s; solo el aviso habitual de chunk >500 kB). Bundle nuevo: `assets/index-5Dvi7Y5b.js` / `assets/index-DC4Se9Ei.css`. Verificado en el bundle compilado: `.panel-dark{border:1px solid var(--sp-border...)}` para oscuro, tokens `--sp-*` en el CSS, `socioplus-theme` y `Automático` en el JS, script inline en `dist/index.html`.
+- **Publicado:** main `635d94cc86f2ae4b164eea7d16c624ed107076f2` (11 archivos: `frontend/index.html`, `frontend/src/App.jsx`, `main.jsx`, `index.css`, `theme.js` (nuevo), `dashboardPayload.js`, `components/DonutChart.jsx`, `pages/Landing.jsx`, `pages/catalog.css`, `pages/panel.css`, `contrast-check.js` (nuevo)); gh-pages `c00560691776551c8bd2d9f2ec7ecac058fd3c80` (7 archivos: `index.html`, `manifest.webmanifest`, `registerSW.js`, `sw.js`, `workbox-9c191d2f.js`, `assets/index-DC4Se9Ei.css`, `assets/index-5Dvi7Y5b.js`). SHAs registrados en `~/workspace/costco-pwa.muse-github-snapshot-sync.json` (40 entradas). Nota: las herramientas de lectura del conector ignoran el parámetro de rama (devuelven `main`), así que el head de `gh-pages` se verificó por el registro previo (`4d975090`) y por el sitio en vivo sirviendo ese build antes del push.
+- **Verificación en vivo a nivel de bundle** (el service worker es persistente: nunca la primera carga): el CSS nuevo `assets/index-DC4Se9Ei.css` está servido en vivo (rastreado 05:54 UTC): `browser.find` confirma los bloques `:root[data-theme=light/auto/dark]` con todos los tokens `--sp-*`, la tokenización del chrome del panel (`--sp-bg`, `--sp-text`, `--sp-primary`, `--sp-link`, `--sp-focus`, `--sp-reward`, `--sp-success`…) y la regla `:root[data-theme=dark] .panel-dark{border:1px solid var(--sp-border…)}`. El JS nuevo (`index-5Dvi7Y5b.js`) dio 404 en un primer intento justo tras el push (despliegue de Pages aún propagando) y no se reintentó esa misma URL; 'Automático' y `socioplus-theme` están verificados en el JS del build local y el ref de `gh-pages` apunta al commit confirmado. La verificación visual a 320/1280 px queda para el agente principal con navegador en vivo.
+- `decisiones.md` se subió a `main` aparte, como en entregas anteriores.
+
+### 6. Desviaciones conocidas
+
+1. **Rampa clara de la dona bajo 3:1 vs superficie:** `--sp-chart-4` `#7FB0DB` 2.30:1, `--sp-chart-5` `#A9C9E6` 1.72:1, `--sp-chart-other` `#D8DFE8` 1.34:1 (la rampa oscura pasa entera, mínimo 3.70:1). NO se ajustó el token: el contrato fija esos valores, `index.css` estaba fuera del alcance de este equipo, y la rampa renderizada vive en `dashboardPayload.js` (los tokens CSS solo la replican; nada los lee). Además, en la familia azul monocromo no hay 6 azules distintos que pasen 3:1 sobre blanco — oscurecer el extremo pálido colapsa la distinción entre segmentos (p. ej. `#4A90D9` 3.30:1 es casi indistinguible de `--sp-chart-3` `#3A84C4`). La dona sigue siendo legible porque cada segmento tiene su fila en la leyenda con nombre, importe y porcentaje en texto, y los segmentos se separan con trazo color superficie. Arreglo real pendiente de decisión de Daniel: paleta de matices diversos para la rampa clara, o aceptar la desviación.
+2. **Rojo de error en oscuro 2.81:1:** `--sp-reward` `#D3202F` sobre superficie oscura `#12284A` no llega a 4.5:1 como texto de error (`.panel-filter-error`) ni a 3:1 como borde (`.panel-error`, `input[aria-invalid]`). El contrato fija `--sp-reward` igual en ambos temas y el borde rojo del KPI es intencional; no se cambió. Propuesta para aprobar: `--sp-reward` oscuro más claro (p. ej. `#FF8A80`, que ya es `--color-danger` en oscuro) o usar `--color-danger` solo para texto/borde de error.
+3. **ProgressBar tono por defecto en oscuro 1.79:1:** relleno `#005DAA` sobre pista tinte `#16385C` en simulador/landing. Reportado, no rediseñado, por límite de la tarea.
+4. **Bordes 1 px por debajo de 3:1:** `--sp-border` sobre superficie 1.34:1 (claro) / 1.55:1 (oscuro); son divisores finos de tarjeta, no controles, y el diseño los usa desde el plan v2. El borde de `.panel-dark` en oscuro (1.84:1) es un divisor sutil deliberado (ver §1).
+5. **Rutas no tokenizadas por completo:** solo el Panel y el mínimo del Catálogo (§3) se tokenizaron con `--sp-*`. El resto del sitio sigue usando `--color-*` (ya temáticas en `index.css` desde el equipo de temas) y secciones oscuras fijas por diseño aprobado (login, "Qué es SocioPlus", "El número que importa", tarjeta héroe vino/rosa). Nada de eso se tocó.
