@@ -9,6 +9,21 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 
 router.use(auth);
 
+// Artículos no elegibles para la recompensa del 2% (mismas reglas que
+// ocr_processor.py y dashboardPayload.js): gasolina, seguros y membresía.
+const EXCLUSIONES_ELEGIBLE = ['GASOLINA', 'SEGURO', 'MEMBRESIA', 'MEMBRESÍA'];
+
+// Elegibilidad de un artículo: respeta la marca que trae el artículo
+// (procesador Python o revisión manual); si no trae marca, se deduce
+// por palabras clave de la descripción.
+function esElegible(item) {
+  if (!item) return false;
+  if (item.elegible === false) return false;
+  if (item.elegible === true) return true;
+  const descripcion = String(item.description || item.descripcion || '').toUpperCase();
+  return !EXCLUSIONES_ELEGIBLE.some((e) => descripcion.includes(e));
+}
+
 // Crear ticket. El OCR corre en el navegador; el frontend manda los datos ya
 // extraídos. Si el archivo es el XML del CFDI, se parsea aquí en el servidor.
 router.post('/', upload.single('file'), async (req, res) => {
@@ -36,15 +51,29 @@ router.post('/', upload.single('file'), async (req, res) => {
     };
   }
 
-  // TODO: reglas de elegibilidad (quitar gasolina, seguros y membresía del
-  // eligibleAmount cuando el ticket venga de foto o PDF).
+  // Reglas de elegibilidad: en tickets de foto o PDF el servidor impone
+  // el eligibleAmount — suma solo los artículos elegibles (sin IVA) — y
+  // no confía en el valor que mande el cliente. La vía XML no se toca:
+  // el CFDI trae los importes exactos y el eligibleAmount = subtotal.
+  const source = data.source || 'foto';
+  if (source === 'foto' || source === 'pdf') {
+    const items = Array.isArray(data.items) ? data.items : [];
+    data.eligibleAmount =
+      Math.round(
+        items.reduce(
+          (sum, it) =>
+            sum + (esElegible(it) ? Number(it.amount ?? it.importe ?? 0) : 0),
+          0
+        ) * 100
+      ) / 100;
+  }
   const ticket = await Ticket.create({
     user: req.userId,
     date: data.date || new Date(),
     total: Number(data.total || 0),
     subtotal: Number(data.subtotal || 0),
-    eligibleAmount: Number(data.eligibleAmount || data.subtotal || 0),
-    source: data.source || 'foto',
+    eligibleAmount: Number(data.eligibleAmount ?? data.subtotal ?? 0),
+    source,
     items: data.items || []
   });
   res.status(201).json(ticket);

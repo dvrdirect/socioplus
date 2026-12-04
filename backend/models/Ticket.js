@@ -5,7 +5,10 @@ const itemSchema = new mongoose.Schema(
     description: { type: String },
     quantity: { type: Number, default: 1 },
     unitPrice: { type: Number, default: 0 },
-    amount: { type: Number, default: 0 }
+    amount: { type: Number, default: 0 },
+    // Lo marca el procesador Python (ocr_processor.py) o la revisión
+    // manual del usuario. Si no viene, el servidor lo deduce por reglas.
+    elegible: { type: Boolean }
   },
   { _id: false }
 );

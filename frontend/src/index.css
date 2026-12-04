@@ -1578,6 +1578,27 @@ details.details-box ul {
   color: var(--color-text-muted);
 }
 
+/* Entradas de la revisión de ticket (Tickets.jsx): la tabla de
+   artículos se edita en línea y sus campos no viven en .field. */
+.ticket-table input[type='text'],
+.ticket-table input[type='number'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ticket-table input[type='text']:focus,
+.ticket-table input[type='number']:focus {
+  outline: none;
+  border-color: var(--sp-link);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+
 .ticket-table td:last-child,
 .ticket-table th:last-child {
   text-align: right;
