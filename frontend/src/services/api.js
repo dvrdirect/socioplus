@@ -6,8 +6,11 @@ import { isDemo, getDemoTickets, getDemoSummary, addDemoTicket } from '../demo.j
 // al compilar; el botón y el aviso tampoco se muestran.
 const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 
+// Misma origen por defecto: en el despliegue, nginx proxea /api al
+// backend en el puerto 4000. En desarrollo se puede fijar con
+// VITE_API_URL al compilar.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+  baseURL: import.meta.env.VITE_API_URL || '/api'
 });
 
 api.interceptors.request.use((config) => {

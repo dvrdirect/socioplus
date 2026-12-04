@@ -160,6 +160,34 @@ def _normalizar_linea(linea):
     return linea.strip()
 
 
+def _extraer_sucursal(linea):
+    """Nombre de la sucursal desde una línea con "SUCURSAL".
+
+    "SUCURSAL 5315 SANTA FE" -> "Santa Fe". Se toma el texto posterior
+    a SUCURSAL y se limpian el número de sucursal, la puntuación y los
+    tokens de una sola letra (ruido del OCR). Los tokens de 2 letras se
+    conservan: son parte del nombre en sucursales como "Santa Fe" o
+    "La Paz" (si se descartaran los de menos de 3 letras, "Santa Fe"
+    quedaría en "Santa"). Devuelve None si no queda ningún token.
+    """
+    m = re.search(r'\bSUCURSAL\b', linea.upper())
+    if not m:
+        return None
+    tokens = []
+    for tok in linea[m.end():].split():
+        limpio = re.sub(r'[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]', '', tok)
+        if not limpio:
+            continue
+        if any(c.isdigit() for c in limpio):
+            continue
+        if len(limpio) < 2:
+            continue
+        tokens.append(limpio.capitalize())
+    if not tokens:
+        return None
+    return ' '.join(tokens)
+
+
 def _num_total(s):
     """Convierte un número de totales con ruido OCR a float.
 
@@ -468,7 +496,8 @@ def procesar_ticket(texto_ocr, lineas=None):
     confianza por artículo; con texto plano (Tesseract) es None y la
     confianza queda en null.
     """
-    ticket = {"fecha": None, "ticket_id": None, "subtotal": 0.0,
+    ticket = {"fecha": None, "ticket_id": None, "sucursal": None,
+              "subtotal": 0.0,
               "iva": 0.0, "total": 0.0, "descuento": 0.0,
               "descuentos": [], "articulos": [],
               "articulos_impresos": None}
@@ -513,6 +542,10 @@ def procesar_ticket(texto_ocr, lineas=None):
         m = TICKET_RE.search(linea)
         if m and not ticket["ticket_id"]:
             ticket["ticket_id"] = m.group(1)
+        if ticket["sucursal"] is None:
+            sucursal = _extraer_sucursal(linea)
+            if sucursal:
+                ticket["sucursal"] = sucursal
         if ticket["articulos_impresos"] is None:
             m = ARTICULOS_IMPRESOS_RE.search(linea)
             if m:
@@ -745,6 +778,7 @@ def construir_payload(ticket_actual, historial_tickets):
     todos = historial_tickets + [ticket_actual]
     resumen = {k: ticket_actual[k] for k in
                ("fecha", "ticket_id", "subtotal", "iva", "total")}
+    resumen["sucursal"] = ticket_actual.get("sucursal")
     resumen["descuento"] = ticket_actual.get("descuento", 0.0)
     resumen["descuentos"] = ticket_actual.get("descuentos", [])
     resumen["articulos"] = ticket_actual["articulos"]

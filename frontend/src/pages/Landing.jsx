@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import RewardCard from '../components/RewardCard.jsx';
 import MilestoneIcon from '../components/MilestoneIcon.jsx';
 import Logo from '../components/Logo.jsx';
+import { APP_NAME } from '../config.js';
 
 const ICON_RECEIPT = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -61,7 +62,7 @@ export default function Landing() {
       </a>
       <header className="landing-header">
         <div className="landing-header-inner">
-          <Link to="/" className="logo" aria-label="SocioPlus, ir al inicio">
+          <Link to="/" className="logo" aria-label={`${APP_NAME}, ir al inicio`}>
             <Logo expandable />
           </Link>
           <nav className="landing-nav" aria-label="Secciones">

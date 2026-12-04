@@ -18,6 +18,10 @@ const ticketSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     date: { type: Date, required: true },
     store: { type: String, default: 'Costco' },
+    // Folio impreso del ticket y sucursal: sirven para detectar
+    // duplicados (mismo ticketId + sucursal + fecha) en POST /api/tickets.
+    ticketId: { type: String, trim: true },
+    sucursal: { type: String, trim: true },
     total: { type: Number, required: true },
     // Subtotal antes de impuestos (base del cálculo de recuperación).
     subtotal: { type: Number, default: 0 },
@@ -40,5 +44,6 @@ const ticketSchema = new mongoose.Schema(
 );
 
 ticketSchema.index({ user: 1, date: -1 });
+ticketSchema.index({ user: 1, ticketId: 1, sucursal: 1, date: 1 });
 
 module.exports = mongoose.model('Ticket', ticketSchema);

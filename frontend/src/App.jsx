@@ -13,6 +13,7 @@ import Logo from './components/Logo.jsx';
 import WhatsAppFloat from './components/WhatsAppFloat.jsx';
 import { getStoredTheme, setTheme, THEME_OPTIONS } from './theme.js';
 import { isDemo, exitDemo } from './demo.js';
+import { APP_NAME } from './config.js';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
 const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
@@ -102,7 +103,11 @@ function AppShell({ children }) {
       </a>
       <header className="app-header">
         <div className="app-header-inner">
-          <Link to={token ? '/panel' : '/'} className="logo" aria-label="SocioPlus, ir al inicio">
+          <Link
+            to={token ? '/panel' : '/'}
+            className="logo"
+            aria-label={`${APP_NAME}, ir al inicio`}
+          >
             <Logo expandable />
           </Link>
           <nav className="app-nav" aria-label="Principal">
@@ -181,6 +186,10 @@ function AppShell({ children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    document.title = `${APP_NAME}: sigue tu recompensa y recupera tu membresía`;
+  }, []);
+
   return (
     <>
       <Routes>

@@ -103,14 +103,43 @@ router.post('/', upload.single('file'), async (req, res) => {
     iva,
     items
   });
+  // Detección de duplicado (pantalla "Revisa tu ticket"): mismo usuario,
+  // mismo ticketId, misma sucursal y misma fecha (día calendario, UTC).
+  // Sin ticketId no hay comprobación; force: true la salta. Si la fecha
+  // no es válida se salta la comprobación y el guardado falla como antes.
+  const ticketId = typeof data.ticketId === 'string' ? data.ticketId.trim() : '';
+  const sucursal = typeof data.sucursal === 'string' ? data.sucursal.trim() : '';
+  const fechaTicket = data.date ? new Date(data.date) : new Date();
+  if (ticketId && data.force !== true
+      && !Number.isNaN(fechaTicket.getTime())) {
+    const diaInicio = new Date(Date.UTC(
+      fechaTicket.getUTCFullYear(), fechaTicket.getUTCMonth(),
+      fechaTicket.getUTCDate()));
+    const diaFin = new Date(diaInicio.getTime() + 24 * 60 * 60 * 1000);
+    const existente = await Ticket.findOne({
+      user: req.userId,
+      ticketId,
+      sucursal: sucursal || null,
+      date: { $gte: diaInicio, $lt: diaFin }
+    });
+    if (existente) {
+      return res.status(409).json({
+        error: 'DUPLICATE_TICKET',
+        message: 'Ya guardaste este ticket.',
+        existingTicketId: String(existente._id)
+      });
+    }
+  }
   const ticket = await Ticket.create({
     user: req.userId,
-    date: data.date || new Date(),
+    date: fechaTicket,
     total: Number(data.total || 0),
     subtotal: Number(data.subtotal || 0),
     iva,
     descuento,
     eligibleAmount,
+    ticketId: ticketId || undefined,
+    sucursal: sucursal || undefined,
     source,
     // Se guarda la marca de elegibilidad normalizada (sin campo = elegible)
     // para que el ticket guardado sea coherente con el cálculo.

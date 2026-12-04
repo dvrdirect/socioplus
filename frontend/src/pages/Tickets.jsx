@@ -1,30 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import Tesseract from 'tesseract.js';
 import api from '../services/api.js';
 import Notice from '../components/Notice.jsx';
+import TicketReview from './TicketReview.jsx';
 
 const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 
-// URL del servicio Python que procesa el texto del OCR. En local es
-// http://localhost:8000; para el despliegue se fija con
-// VITE_OCR_SERVICE_URL al compilar. Si no responde, la revisión pasa a
-// captura manual (el ticket se guarda igual).
-const OCR_SERVICE_URL =
-  import.meta.env.VITE_OCR_SERVICE_URL || 'http://localhost:8000';
+// Servicio Python (Document AI + parser). Misma origen por defecto:
+// en el despliegue, nginx proxea /ocr-parse al servicio en el puerto
+// 8000, así el frontend no depende de la IP de la VM. En desarrollo se
+// puede fijar con VITE_OCR_SERVICE_URL al compilar.
+const OCR_SERVICE_URL = import.meta.env.VITE_OCR_SERVICE_URL || '';
 
-// Vía 1 (la más exacta): XML del CFDI — se lee directo, sin OCR.
-// Vía 2: foto o captura del recibo digital — OCR en el navegador con Tesseract.js.
+// Vía 1 (la más exacta): XML del CFDI — se lee directo, sin OCR, y
+// desemboca en la misma pantalla de revisión que la foto.
+// Vía 2: foto o captura del recibo digital — POST /ocr-parse (Google
+// Document AI + reconstrucción de filas + parser). El texto crudo del
+// OCR nunca se muestra en pantalla.
 // Vía 3: PDF del ticket — TODO: extraer texto con pdf.js en el navegador.
 
 function round2(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
-}
-
-function toMoney(n) {
-  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(
-    Number(n) || 0
-  );
 }
 
 function todayDDMMYYYY() {
@@ -34,37 +29,25 @@ function todayDDMMYYYY() {
   return `${dd}/${mm}/${d.getFullYear()}`;
 }
 
-// "DD/MM/YYYY" -> "YYYY-MM-DD" (para <input type="date">).
-function toInputDate(fecha) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(fecha || '').trim());
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+// Fecha ISO del CFDI ("2026-11-10T18:38:00") -> "DD/MM/YYYY".
+function isoToDDMMYYYY(value) {
+  const d = new Date(String(value || ''));
+  if (Number.isNaN(d.getTime())) return todayDDMMYYYY();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${d.getFullYear()}`;
 }
 
-// "YYYY-MM-DD" -> "DD/MM/YYYY".
-function fromInputDate(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-}
-
-// "DD/MM/YYYY" -> ISO para el backend; hoy si no hay fecha válida.
-function toISODate(fecha) {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(fecha || '').trim());
-  if (m) {
-    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-    if (!Number.isNaN(d.getTime())) return d.toISOString();
-  }
-  return new Date().toISOString();
-}
-
-// Manda el texto del OCR al servicio Python; null si no responde.
-async function parseOcrText(text) {
+// Manda la imagen a POST /ocr-parse; null si el servicio no responde.
+async function ocrParse(file) {
   try {
+    const form = new FormData();
+    form.append('file', file);
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
-    const res = await fetch(`${OCR_SERVICE_URL}/parse`, {
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    const res = await fetch(`${OCR_SERVICE_URL}/ocr-parse`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ocr_text: text }),
+      body: form,
       signal: ctrl.signal
     });
     clearTimeout(timer);
@@ -75,40 +58,85 @@ async function parseOcrText(text) {
   }
 }
 
-// Construye el estado de revisión desde la respuesta del servicio.
-// Sin respuesta (servicio caído o sin configurar): revisión manual vacía.
-function buildReview(parsed) {
-  if (!parsed || !parsed.ticket) {
-    return {
-      fecha: todayDDMMYYYY(),
-      ticketId: '',
-      subtotal: 0,
-      iva: 0,
-      total: 0,
-      items: [],
-      cashback: null,
-      serviceOk: false
-    };
-  }
-  const t = parsed.ticket;
+// Construye el estado de revisión desde la respuesta de /ocr-parse.
+function buildReviewFromOcrParse(data) {
+  const t = data?.ticket || {};
+  const payloadMetas =
+    data?.payload?.membresia_y_cashback?.metas || null;
   return {
+    source: 'foto',
+    serviceOk: true,
+    sucursal: t.sucursal || '',
     fecha: t.fecha || todayDDMMYYYY(),
     ticketId: t.ticket_id || '',
     subtotal: round2(t.subtotal || 0),
     iva: round2(t.iva || 0),
     total: round2(t.total || 0),
-    items: (t.articulos || []).map((a) => ({
+    descuento: round2(t.descuento || 0),
+    articulosImpresos: t.articulos_impresos ?? null,
+    items: (t.articulos || []).map((a, i) => ({
+      id: `ocr-${i}`,
+      codigo: a.codigo || '',
       descripcion: a.descripcion || '',
       cantidad: a.cantidad || 1,
       precioUnitario: round2(a.precio_unitario || 0),
       importe: round2(a.importe || 0),
       elegible: a.elegible !== false,
       categoria: a.categoria
-        ? `${a.categoria.departamento} / ${a.categoria.categoria} / ${a.categoria.marca}`
-        : ''
+        ? {
+            departamento: a.categoria.departamento || '',
+            categoria: a.categoria.categoria || '',
+            marca: a.categoria.marca || ''
+          }
+        : null,
+      confianza: a.confianza ?? null,
+      revisar: a.revisar === true
     })),
-    cashback: parsed.payload?.membresia_y_cashback?.cashback_generado ?? null,
-    serviceOk: true
+    payloadMetas
+  };
+}
+
+// Construye el estado de revisión desde el XML del CFDI parseado en
+// el navegador. Los conceptos del CFDI no traen marca de elegibilidad:
+// se marcan elegibles salvo gasolina, seguros y membresía.
+function buildReviewFromXml(doc) {
+  const conceptos = [...doc.getElementsByTagName('Concepto')];
+  const comprobante = doc.getElementsByTagName('Comprobante')[0];
+  const NO_ELEGIBLE = ['GASOLINA', 'SEGURO', 'MEMBRESIA', 'MEMBRESÍA'];
+  const traslados = [...doc.getElementsByTagName('Traslado')];
+  const ivaTraslado = traslados.find(
+    (t) => String(t.getAttribute('Impuesto') || '') === '002'
+  );
+  return {
+    source: 'xml',
+    serviceOk: true,
+    sucursal: '',
+    fecha: isoToDDMMYYYY(comprobante.getAttribute('Fecha')),
+    ticketId: comprobante.getAttribute('Folio') || '',
+    subtotal: round2(comprobante.getAttribute('SubTotal') || 0),
+    iva: round2(ivaTraslado ? ivaTraslado.getAttribute('Importe') || 0 : 0),
+    total: round2(comprobante.getAttribute('Total') || 0),
+    descuento: round2(comprobante.getAttribute('Descuento') || 0),
+    articulosImpresos: conceptos.length,
+    items: conceptos.map((c, i) => {
+      const descripcion = c.getAttribute('Descripcion') || '';
+      const elegible = !NO_ELEGIBLE.some((k) =>
+        descripcion.toUpperCase().includes(k)
+      );
+      return {
+        id: `xml-${i}`,
+        codigo: c.getAttribute('NoIdentificacion') || '',
+        descripcion,
+        cantidad: Number(c.getAttribute('Cantidad') || 1),
+        precioUnitario: round2(c.getAttribute('ValorUnitario') || 0),
+        importe: round2(c.getAttribute('Importe') || 0),
+        elegible,
+        categoria: null,
+        confianza: null,
+        revisar: false
+      };
+    }),
+    payloadMetas: null
   };
 }
 
@@ -117,11 +145,9 @@ export default function Tickets() {
   const [mode, setMode] = useState('foto'); // 'foto' | 'xml'
   const [step, setStep] = useState(0); // 0 inactivo, 1 subiendo, 2 leyendo, 3 calculando, 4 listo
   const [status, setStatus] = useState('');
-  const [ocrText, setOcrText] = useState('');
   const [review, setReview] = useState(null); // revisión editable del ticket
-  const [saving, setSaving] = useState(false);
+  const [summary, setSummary] = useState(null); // acumulado de /tickets/summary
   const [error, setError] = useState(null); // { text, actions: 'foto' | null }
-  const [success, setSuccess] = useState(null); // { total }
   const [dragging, setDragging] = useState(false);
   const photoInput = useRef(null);
   const cameraInput = useRef(null);
@@ -144,11 +170,9 @@ export default function Tickets() {
   function resetState() {
     setStep(0);
     setStatus('');
-    setOcrText('');
     setReview(null);
-    setSaving(false);
+    setSummary(null);
     setError(null);
-    setSuccess(null);
   }
 
   function isImage(file) {
@@ -157,6 +181,17 @@ export default function Tickets() {
 
   function isXml(file) {
     return file.name.toLowerCase().endsWith('.xml') || file.type === 'text/xml';
+  }
+
+  // Acumulado de membresía para la tarjeta de impacto de la revisión.
+  // Si falla, la revisión usa las metas del payload de /ocr-parse.
+  async function loadSummary() {
+    try {
+      const { data } = await api.get('/tickets/summary');
+      setSummary(data);
+    } catch {
+      setSummary(null);
+    }
   }
 
   async function handleFile(file) {
@@ -174,50 +209,30 @@ export default function Tickets() {
         setStatus('Leyendo tu ticket…');
         const text = await file.text();
         const doc = new DOMParser().parseFromString(text, 'text/xml');
-        const conceptos = [...doc.getElementsByTagName('Concepto')].map((c) => ({
-          description: c.getAttribute('Descripcion') || '',
-          quantity: Number(c.getAttribute('Cantidad') || 1),
-          unitPrice: Number(c.getAttribute('ValorUnitario') || 0),
-          amount: Number(c.getAttribute('Importe') || 0)
-        }));
+        const conceptos = doc.getElementsByTagName('Concepto');
         const comprobante = doc.getElementsByTagName('Comprobante')[0];
         if (!comprobante || conceptos.length === 0) {
           throw new Error('xml-invalido');
         }
-        const total = Number(comprobante.getAttribute('Total') || 0);
-        const subtotal = Number(comprobante.getAttribute('SubTotal') || 0);
         setStep(3);
-        setStatus('Calculando tu recompensa…');
-        await api.post('/tickets', {
-          date: comprobante.getAttribute('Fecha') || new Date().toISOString(),
-          total,
-          subtotal,
-          eligibleAmount: subtotal,
-          items: conceptos,
-          source: 'xml'
-        });
-        setStep(4);
-        setSuccess({ total });
-        setStatus('Listo: ticket agregado.');
-        load();
+        setStatus('Revisando los datos…');
+        await loadSummary();
+        setReview(buildReviewFromXml(doc));
+        setStep(0);
+        setStatus('Revisa los datos antes de guardar.');
       } else {
         setStep(2);
         setStatus('Leyendo tu ticket…');
-        const { data } = await Tesseract.recognize(file, 'spa');
-        if (!data.text || !data.text.trim()) {
-          throw new Error('ocr-vacio');
+        const data = await ocrParse(file);
+        if (!data || !data.ticket) {
+          throw new Error('ocr-sin-respuesta');
         }
-        setOcrText(data.text);
         setStep(3);
-        setStatus('Extrayendo los datos del ticket…');
-        const parsed = await parseOcrText(data.text);
-        setReview(buildReview(parsed));
+        setStatus('Calculando tu recompensa…');
+        await loadSummary();
+        setReview(buildReviewFromOcrParse(data));
         setStep(0);
-        setStatus(
-          parsed
-            ? 'Revisa los datos antes de guardar.'
-            : 'No se pudo contactar el servicio de lectura. Captura los datos a mano.'
-        );
+        setStatus('Revisa los datos antes de guardar.');
       }
     } catch (err) {
       setStep(0);
@@ -242,123 +257,13 @@ export default function Tickets() {
     if (file) handleFile(file);
   }
 
-  // --- Revisión editable del ticket (vía foto) ---
-
-  function updateReview(patch) {
-    setReview((r) => (r ? { ...r, ...patch } : r));
+  // El ticket ya quedó guardado desde la revisión: recargar la lista
+  // en segundo plano. La pantalla de revisión sigue montada y muestra
+  // su propio panel de éxito con el resumen actualizado; "Agregar otro
+  // ticket" vuelve a la captura.
+  function handleSaved() {
+    load();
   }
-
-  function updateReviewItem(index, patch) {
-    setReview((r) => {
-      if (!r) return r;
-      const items = r.items.map((it, i) => (i === index ? { ...it, ...patch } : it));
-      return { ...r, items };
-    });
-  }
-
-  function addReviewItem() {
-    setReview((r) =>
-      r
-        ? {
-            ...r,
-            items: [
-              ...r.items,
-              {
-                descripcion: '',
-                cantidad: 1,
-                precioUnitario: 0,
-                importe: 0,
-                elegible: true,
-                categoria: ''
-              }
-            ]
-          }
-        : r
-    );
-  }
-
-  function removeReviewItem(index) {
-    setReview((r) => (r ? { ...r, items: r.items.filter((_, i) => i !== index) } : r));
-  }
-
-  // Pone subtotal = suma de artículos y total = subtotal + IVA.
-  function adjustTotals() {
-    setReview((r) => {
-      if (!r) return r;
-      const subtotal = round2(
-        r.items.reduce((s, it) => s + (Number(it.importe) || 0), 0)
-      );
-      return { ...r, subtotal, total: round2(subtotal + (Number(r.iva) || 0)) };
-    });
-  }
-
-  async function saveReview() {
-    if (!review || saving) return;
-    const items = review.items
-      .filter(
-        (it) => String(it.descripcion || '').trim() !== '' || (Number(it.importe) || 0) > 0
-      )
-      .map((it) => {
-        const cantidad = Math.max(1, Math.round(Number(it.cantidad) || 1));
-        const importe = round2(it.importe);
-        return {
-          description: String(it.descripcion || '').trim(),
-          quantity: cantidad,
-          unitPrice: round2(importe / cantidad),
-          amount: importe,
-          elegible: it.elegible !== false
-        };
-      });
-    // Monto elegible: suma de importes de artículos elegibles (sin IVA).
-    const eligibleAmount = round2(
-      items.filter((it) => it.elegible).reduce((s, it) => s + it.amount, 0)
-    );
-    const total = round2(review.total);
-    setSaving(true);
-    setError(null);
-    try {
-      await api.post('/tickets', {
-        date: toISODate(review.fecha),
-        total,
-        subtotal: round2(review.subtotal),
-        eligibleAmount,
-        items,
-        source: 'foto'
-      });
-      setReview(null);
-      setOcrText('');
-      setStep(4);
-      setSuccess({ total });
-      setStatus('Listo: ticket agregado.');
-      load();
-    } catch {
-      setError({
-        text: 'No se pudo guardar el ticket. Revisa tu conexión e inténtalo de nuevo.',
-        actions: null
-      });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // Validación de la revisión: los artículos deben sumar el subtotal y
-  // subtotal + IVA debe dar el total (tolerancia de 1 centavo). Es un
-  // aviso, no un bloqueo: se puede guardar con los números corregidos
-  // a mano.
-  const sumaArticulos = review
-    ? round2(review.items.reduce((s, it) => s + (Number(it.importe) || 0), 0))
-    : 0;
-  const diffArticulos = review
-    ? round2(sumaArticulos - (Number(review.subtotal) || 0))
-    : 0;
-  const diffTotal = review
-    ? round2(
-        (Number(review.subtotal) || 0) + (Number(review.iva) || 0) - (Number(review.total) || 0)
-      )
-    : 0;
-  const descuadraArticulos =
-    !!review && review.items.length > 0 && Math.abs(diffArticulos) > 0.01;
-  const descuadraTotal = !!review && Math.abs(diffTotal) > 0.01;
 
   const steps = [
     'Subiendo archivo…',
@@ -394,346 +299,116 @@ export default function Tickets() {
         </button>
       </div>
 
-      <div className="card">
-        <div
-          className={`drop-zone${dragging ? ' dragging' : ''}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-        >
-          {mode === 'foto' ? (
-            <>
-              <p>Sube la foto del ticket o la captura de tu recibo digital.</p>
-              <p>
-                <button type="button" onClick={() => cameraInput.current.click()}>
-                  Tomar foto
-                </button>{' '}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => photoInput.current.click()}
-                >
-                  Elegir de la galería
-                </button>
-              </p>
-              <p className="muted">También puedes arrastrar la imagen aquí.</p>
-            </>
-          ) : (
-            <>
-              <p>Sube el XML de tu factura electrónica.</p>
-              <p className="muted">Es la factura electrónica en formato XML.</p>
-              <p>
-                <button type="button" onClick={() => xmlInput.current.click()}>
-                  Elegir archivo XML
-                </button>
-              </p>
-              <p className="muted">También puedes arrastrar el archivo aquí.</p>
-            </>
-          )}
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="visually-hidden"
-            onChange={(e) => handleFile(e.target.files[0])}
-          />
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            className="visually-hidden"
-            onChange={(e) => handleFile(e.target.files[0])}
-          />
-          <input
-            ref={xmlInput}
-            type="file"
-            accept=".xml,text/xml"
-            className="visually-hidden"
-            onChange={(e) => handleFile(e.target.files[0])}
-          />
-        </div>
-
-        {step > 0 && (
-          <ol className="steps-list" aria-live="polite">
-            {steps.map((label, i) => (
-              <li
-                key={label}
-                className={step > i + 1 || step === 4 ? 'done' : step === i + 1 ? 'active' : ''}
-              >
-                {step > i + 1 || step === 4 ? '✓' : step === i + 1 ? '…' : '·'} {label}
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {status && <p aria-live="polite">{status}</p>}
-
-        {error && (
-          <Notice variant="error">
-            <p>{error.text}</p>
-            {error.actions === 'foto' && (
-              <p>
-                <button type="button" className="btn-secondary" onClick={resetState}>
-                  Intentar de nuevo
-                </button>{' '}
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={() => {
-                    setMode('xml');
-                    resetState();
-                  }}
-                >
-                  Subir XML
-                </button>
-              </p>
-            )}
-          </Notice>
-        )}
-
-        {success && (
-          <Notice variant="success">
-            <p>
-              Ticket agregado por{' '}
-              {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(
-                success.total
-              )}
-              .
-            </p>
-            <p>
-              <Link to="/panel" state={{ ticketAdded: true }}>
-                Ver mi panel
-              </Link>
-            </p>
-          </Notice>
-        )}
-
-        {review && (
-          <div>
-            <h3>Revisa tu ticket antes de guardar</h3>
-            {review.ticketId && (
-              <p className="muted">Ticket #{review.ticketId}</p>
-            )}
-            {!review.serviceOk && (
-              <Notice variant="warning">
+      {review ? (
+        <TicketReview
+          review={review}
+          summary={summary}
+          onRetake={resetState}
+          onSaved={handleSaved}
+        />
+      ) : (
+        <div className="card">
+          <div
+            className={`drop-zone${dragging ? ' dragging' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+          >
+            {mode === 'foto' ? (
+              <>
+                <p>Sube la foto del ticket o la captura de tu recibo digital.</p>
                 <p>
-                  No se pudo contactar el servicio de lectura, así que captura los datos a
-                  mano. El ticket se guarda igual.
-                </p>
-              </Notice>
-            )}
-            {review.serviceOk && review.items.length === 0 && (
-              <Notice variant="warning">
-                <p>
-                  No se detectaron artículos en el texto del ticket. Agrega los renglones a
-                  mano o captura solo el total.
-                </p>
-              </Notice>
-            )}
-            {review.cashback != null && (
-              <p className="muted">
-                Con este ticket generas {toMoney(review.cashback)} de recompensa (2%).
-              </p>
-            )}
-
-            <div className="field">
-              <label htmlFor="review-fecha">Fecha del ticket</label>
-              <input
-                id="review-fecha"
-                type="date"
-                value={toInputDate(review.fecha)}
-                onChange={(e) => updateReview({ fecha: fromInputDate(e.target.value) })}
-              />
-            </div>
-
-            {review.items.length > 0 && (
-              <div style={{ overflowX: 'auto' }}>
-                <table className="ticket-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Artículo</th>
-                      <th scope="col">Cant.</th>
-                      <th scope="col">Importe</th>
-                      <th scope="col">Elegible</th>
-                      <th scope="col">
-                        <span className="visually-hidden">Quitar</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {review.items.map((it, i) => (
-                      <tr key={i}>
-                        <td>
-                          <input
-                            type="text"
-                            value={it.descripcion}
-                            aria-label={`Descripción del artículo ${i + 1}`}
-                            onChange={(e) =>
-                              updateReviewItem(i, { descripcion: e.target.value })
-                            }
-                            style={{ minWidth: '140px' }}
-                          />
-                          {it.categoria && <div className="muted">{it.categoria}</div>}
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={it.cantidad}
-                            aria-label={`Cantidad del artículo ${i + 1}`}
-                            onChange={(e) =>
-                              updateReviewItem(i, {
-                                cantidad: e.target.value === '' ? 1 : Number(e.target.value)
-                              })
-                            }
-                            style={{ width: '64px' }}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={it.importe}
-                            aria-label={`Importe del artículo ${i + 1}`}
-                            onChange={(e) =>
-                              updateReviewItem(i, {
-                                importe: e.target.value === '' ? 0 : Number(e.target.value)
-                              })
-                            }
-                            style={{ width: '104px' }}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={it.elegible}
-                            aria-label={`Elegible para recompensa: ${it.descripcion || `artículo ${i + 1}`}`}
-                            onChange={(e) =>
-                              updateReviewItem(i, { elegible: e.target.checked })
-                            }
-                          />
-                          <div className="muted">
-                            {it.elegible ? 'Elegible' : 'No elegible'}
-                          </div>
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn-text"
-                            aria-label={`Quitar artículo ${i + 1}`}
-                            onClick={() => removeReviewItem(i)}
-                          >
-                            ×
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <p>
-              <button type="button" className="btn-secondary" onClick={addReviewItem}>
-                Agregar artículo
-              </button>
-            </p>
-
-            <div className="field">
-              <label htmlFor="review-subtotal">Subtotal (sin IVA)</label>
-              <input
-                id="review-subtotal"
-                type="number"
-                min="0"
-                step="0.01"
-                value={review.subtotal}
-                onChange={(e) =>
-                  updateReview({ subtotal: e.target.value === '' ? 0 : Number(e.target.value) })
-                }
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="review-iva">IVA</label>
-              <input
-                id="review-iva"
-                type="number"
-                min="0"
-                step="0.01"
-                value={review.iva}
-                onChange={(e) =>
-                  updateReview({ iva: e.target.value === '' ? 0 : Number(e.target.value) })
-                }
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="review-total">Total</label>
-              <input
-                id="review-total"
-                type="number"
-                min="0"
-                step="0.01"
-                value={review.total}
-                onChange={(e) =>
-                  updateReview({ total: e.target.value === '' ? 0 : Number(e.target.value) })
-                }
-              />
-            </div>
-
-            {(descuadraArticulos || descuadraTotal) && (
-              <Notice variant="warning">
-                <p>Los números no cuadran, revísalos antes de guardar:</p>
-                <ul>
-                  {descuadraArticulos && (
-                    <li>
-                      Los artículos suman {toMoney(sumaArticulos)}, pero el subtotal dice{' '}
-                      {toMoney(review.subtotal)} (diferencia {toMoney(diffArticulos)}).
-                    </li>
-                  )}
-                  {descuadraTotal && (
-                    <li>
-                      Subtotal + IVA ({toMoney(review.subtotal + review.iva)}) no da el total (
-                      {toMoney(review.total)}).
-                    </li>
-                  )}
-                </ul>
-                <p>
-                  <button type="button" className="btn-secondary" onClick={adjustTotals}>
-                    Ajustar totales a los artículos
+                  <button type="button" onClick={() => cameraInput.current.click()}>
+                    Tomar foto
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => photoInput.current.click()}
+                  >
+                    Elegir de la galería
                   </button>
                 </p>
-              </Notice>
+                <p className="muted">También puedes arrastrar la imagen aquí.</p>
+              </>
+            ) : (
+              <>
+                <p>Sube el XML de tu factura electrónica.</p>
+                <p className="muted">Es la factura electrónica en formato XML.</p>
+                <p>
+                  <button type="button" onClick={() => xmlInput.current.click()}>
+                    Elegir archivo XML
+                  </button>
+                </p>
+                <p className="muted">También puedes arrastrar el archivo aquí.</p>
+              </>
             )}
-
-            <p>
-              <button type="button" onClick={saveReview} disabled={saving}>
-                {saving ? 'Guardando…' : 'Guardar ticket'}
-              </button>{' '}
-              <button
-                type="button"
-                className="btn-text"
-                onClick={() => {
-                  setReview(null);
-                  setOcrText('');
-                  resetState();
-                }}
-              >
-                Cancelar
-              </button>
-            </p>
-
-            <details>
-              <summary>Texto detectado por el OCR</summary>
-              <pre style={{ whiteSpace: 'pre-wrap' }}>{ocrText}</pre>
-            </details>
+            <input
+              ref={cameraInput}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="visually-hidden"
+              onChange={(e) => handleFile(e.target.files[0])}
+            />
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={(e) => handleFile(e.target.files[0])}
+            />
+            <input
+              ref={xmlInput}
+              type="file"
+              accept=".xml,text/xml"
+              className="visually-hidden"
+              onChange={(e) => handleFile(e.target.files[0])}
+            />
           </div>
-        )}
-      </div>
+
+          {step > 0 && (
+            <ol className="steps-list" aria-live="polite">
+              {steps.map((label, i) => (
+                <li
+                  key={label}
+                  className={step > i + 1 || step === 4 ? 'done' : step === i + 1 ? 'active' : ''}
+                >
+                  {step > i + 1 || step === 4 ? '✓' : step === i + 1 ? '…' : '·'} {label}
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {status && <p aria-live="polite">{status}</p>}
+
+          {error && (
+            <Notice variant="error">
+              <p>{error.text}</p>
+              {error.actions === 'foto' && (
+                <p>
+                  <button type="button" className="btn-secondary" onClick={resetState}>
+                    Intentar de nuevo
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="btn-text"
+                    onClick={() => {
+                      setMode('xml');
+                      resetState();
+                    }}
+                  >
+                    Subir XML
+                  </button>
+                </p>
+              )}
+            </Notice>
+          )}
+        </div>
+      )}
 
       {tickets.length === 0 ? (
         <div className="card" style={{ textAlign: 'center' }}>

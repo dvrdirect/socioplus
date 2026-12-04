@@ -7,6 +7,7 @@
    ('/socioplus/' en GitHub Pages, '/' en desarrollo).
    Con expandable, el nav muestra solo el icono y al pasar el cursor
    (o al enfocar el enlace) despliega el logo completo con animación. */
+import { APP_NAME } from '../config.js';
 const BASE = import.meta.env.BASE_URL;
 
 const VARIANTS = {
@@ -60,7 +61,7 @@ export default function Logo({ variant = 'horizontal', expandable = false, class
     return (
       <span className={`logo-img logo-img--expandable ${className}`}>
         <span className="logo-icon">
-          <ThemedPair variant={VARIANTS.icon} alt="SocioPlus" />
+          <ThemedPair variant={VARIANTS.icon} alt={APP_NAME} />
         </span>
         <span className="logo-expand" aria-hidden="true">
           <ThemedPair variant={v} alt="" />
@@ -70,7 +71,7 @@ export default function Logo({ variant = 'horizontal', expandable = false, class
   }
   return (
     <span className={`logo-img logo-img--${variant} ${className}`}>
-      <ThemedPair variant={v} alt="SocioPlus" />
+      <ThemedPair variant={v} alt={APP_NAME} />
     </span>
   );
 }

@@ -2625,3 +2625,171 @@ details.details-box ul {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Pantalla "Revisa tu ticket" (dic 2026, móvil-first) ---------- */
+.review h3 {
+  margin-top: var(--space-4);
+}
+
+.review-header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.review-field-label {
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+
+.review-field-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.review-field-edit {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.review-field-edit input {
+  min-width: 0;
+  flex: 1;
+}
+
+.review-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.review-totals .field {
+  margin-bottom: 0;
+}
+
+.review-totals input {
+  width: 100%;
+  min-width: 0;
+}
+
+.review-banner {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-success);
+  background: var(--color-success-tint);
+  color: var(--color-text);
+  margin-top: var(--space-4);
+  font-size: var(--text-small);
+}
+
+.review-banner--warn {
+  border-left-color: var(--color-warning-text);
+  background: var(--color-warning-tint);
+}
+
+.review-goal {
+  margin-top: var(--space-4);
+}
+
+.review-goal p {
+  margin-bottom: var(--space-2);
+}
+
+.review-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.review-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.review-item:hover {
+  background: var(--sp-row-hover);
+}
+
+.review-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.review-item-desc {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.review-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.review-item--review {
+  border-left: 4px solid var(--color-warning-text);
+  background: var(--color-warning-tint);
+}
+
+.chip-review {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-text);
+}
+
+.review-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 26, 45, 0.55);
+  padding: var(--space-4);
+}
+
+.review-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .review-modal-backdrop {
+    align-items: center;
+  }
+
+  .review-header {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}

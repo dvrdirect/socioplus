@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
 import Notice from '../components/Notice.jsx';
 import Logo from '../components/Logo.jsx';
+import { APP_NAME } from '../config.js';
 
 // El modo demo solo existe en builds de pruebas (VITE_DEMO_MODE=true).
 // En producción, este bloque se elimina al compilar.
 const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Inicio social desactivado por ahora (decisión de Daniel, 4 dic 2026):
 // Google/Facebook necesitan HTTPS en el callback y aún no hay dominio.
@@ -182,7 +183,7 @@ export default function Login() {
         <p className="auth-back">
           <Link to="/">← Volver al inicio</Link>
         </p>
-        <Link to="/" className="logo auth-logo" aria-label="SocioPlus, ir al inicio">
+        <Link to="/" className="logo auth-logo" aria-label={`${APP_NAME}, ir al inicio`}>
           <Logo variant="vertical" />
         </Link>
         <h1 className="auth-title">{mode === 'register' ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
