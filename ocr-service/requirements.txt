@@ -1,3 +1,7 @@
 # Versiones probadas en local el 4 dic 2026 (Python 3.12).
 fastapi==0.165.1
 uvicorn[standard]==0.55.0
+google-cloud-documentai==3.17.0
+# Necesario para el multipart/form-data de POST /ocr (sin él, FastAPI
+# falla al registrar la ruta y el módulo ni siquiera importa).
+python-multipart==0.0.20
