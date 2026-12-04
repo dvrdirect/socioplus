@@ -2,10 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Base del despliegue: '/socioplus/' en GitHub Pages (por defecto), '/'
+// en el dominio propio o en la VM. Se lee de VITE_BASE para que el
+// manifiesto (start_url/scope) siempre coincida con la base del build.
+const base = process.env.VITE_BASE || '/socioplus/';
+
 export default defineConfig({
-  // Base para el despliegue de pruebas en GitHub Pages (https://dvrdirect.github.io/socioplus/).
-  // Para el dominio propio en producción, cambiar a '/'.
-  base: '/socioplus/',
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -19,10 +22,8 @@ export default defineConfig({
         theme_color: '#005DAA',
         background_color: '#F6F7F9',
         display: 'standalone',
-        // En el dominio propio, el inicio es /panel. En GitHub Pages
-        // (base /socioplus/) es /socioplus/panel.
-        start_url: '/socioplus/panel',
-        scope: '/socioplus/',
+        start_url: `${base}panel`,
+        scope: base,
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

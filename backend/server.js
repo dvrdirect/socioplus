@@ -6,7 +6,16 @@ const connectDB = require('./config/db');
 require('./config/passport');
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
+// Orígenes permitidos (sin "*" en producción): el frontend desplegado
+// (FRONTEND_URL, p. ej. http://34.56.126.3 en la VM) y el desarrollo
+// local en Vite (5173 dev, 4173 preview). El navegador bloquea
+// cualquier otro origen.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'http://localhost:5173',
+  'http://localhost:4173'
+].filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 app.use(passport.initialize());
 

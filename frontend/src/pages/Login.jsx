@@ -10,6 +10,11 @@ const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
+// Inicio social desactivado por ahora (decisión de Daniel, 4 dic 2026):
+// Google/Facebook necesitan HTTPS en el callback y aún no hay dominio.
+// Cambiar a true cuando el auth social esté habilitado en el backend.
+const SOCIAL_ENABLED = false;
+
 const GOOGLE_ICON = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -187,28 +192,35 @@ export default function Login() {
           {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
         {socialError && <Notice variant="error">{socialError}</Notice>}
 
-        <div className="auth-social">
-          <button
-            type="button"
-            className="btn-social"
-            disabled={loading}
-            onClick={() => (window.location.href = `${API_URL}/auth/google`)}
-          >
-            {GOOGLE_ICON} Continuar con Google
-          </button>
-          <button
-            type="button"
-            className="btn-social"
-            disabled={loading}
-            onClick={() => (window.location.href = `${API_URL}/auth/facebook`)}
-          >
-            {FACEBOOK_ICON} Continuar con Facebook
-          </button>
-        </div>
+        {/* Inicio social desactivado por ahora (decisión de Daniel, 4 dic 2026):
+            Google/Facebook necesitan HTTPS en el callback y aún no hay dominio.
+            Poner SOCIAL_ENABLED en true para reactivarlo. */}
+        {SOCIAL_ENABLED && (
+          <div className="auth-social">
+            <button
+              type="button"
+              className="btn-social"
+              disabled={loading}
+              onClick={() => (window.location.href = `${API_URL}/auth/google`)}
+            >
+              {GOOGLE_ICON} Continuar con Google
+            </button>
+            <button
+              type="button"
+              className="btn-social"
+              disabled={loading}
+              onClick={() => (window.location.href = `${API_URL}/auth/facebook`)}
+            >
+              {FACEBOOK_ICON} Continuar con Facebook
+            </button>
+          </div>
+        )}
 
-        <div className="auth-divider" role="separator">
-          o con tu correo
-        </div>
+        {SOCIAL_ENABLED && (
+          <div className="auth-divider" role="separator">
+            o con tu correo
+          </div>
+        )}
 
         <form onSubmit={handleEmailSubmit} noValidate>
           {mode === 'register' && (
