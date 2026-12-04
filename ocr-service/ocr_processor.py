@@ -156,7 +156,7 @@ def _num_total(s):
 
 
 # Fecha DD/MM/AA o DD/MM/AAAA (el ticket real trae año de 2 dígitos).
-FECHA_RE = re.compile(r'(\d{1,2}/\d{1,2}/(\d{2}|\d{4}))')
+FECHA_RE = re.compile(r'(\d{1,2}/\d{1,2}/(\d{4}|\d{2}))(?!\d)')
 # El folio se busca solo en la línea TICKET: (la dirección trae "NO 1100"
 # y el viejo regex lo tomaba como folio). FOLIO / No. solo de respaldo.
 TICKET_RE = re.compile(r'TICKET\s*:?\s*(\d{3,})', re.IGNORECASE)
