@@ -10,10 +10,21 @@ Endpoints:
   GET  /health  -> {"ok": true, "service": "socioplus-ocr"}
   POST /parse   -> {"ticket": {...}, "payload": {...}}
   POST /ocr     -> {"text": "...", "words": [...], "pages": N}
+  POST /ocr-parse -> {"texto_reconstruido": "...", "ticket": {...},
+                      "payload": {...}}
 
 El body de /parse es {"ocr_text": "...", "historial": [...]} donde
 "historial" (opcional) son tickets ya procesados, en la misma forma
 que devuelve procesar_ticket, para los acumulados de membresía.
+
+POST /ocr-parse recibe la misma imagen que /ocr (multipart/form-data,
+campo "file", jpg/png/webp, máx 10 MB) y la manda a Document AI SIN
+preprocesarla; reconstruye las filas del ticket desde las posiciones
+de las palabras (ocr_processor.reconstruir_texto_desde_palabras) y
+pasa ese texto por procesar_ticket. Devuelve el texto reconstruido,
+el ticket y el payload. Es el camino recomendado para tickets: el
+texto plano de /ocr no junta la columna de precios con las
+descripciones y el parser solo saca 2-3 artículos de 26.
 
 POST /ocr recibe una imagen (multipart/form-data, campo "file",
 jpg/png/webp, máx 10 MB) y la lee con Google Document AI, procesador
@@ -43,9 +54,10 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from ocr_processor import construir_payload, procesar_ticket
+from ocr_processor import (construir_payload, procesar_ticket,
+                           reconstruir_texto_desde_palabras)
 
-app = FastAPI(title="SocioPlus OCR", version="1.1.0")
+app = FastAPI(title="SocioPlus OCR", version="1.2.0")
 
 # Sin autenticación: el servicio solo parsea texto, no guarda nada ni
 # recibe secretos. Se permite cualquier origen porque el frontend de
@@ -209,9 +221,18 @@ def _words_from_document(document) -> list[OcrWord]:
     return words
 
 
-@app.post("/ocr", response_model=OcrResponse)
-async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, máx 10 MB")):
-    # 1. Tipo de archivo (por content-type, con detección por bytes mágicos).
+class OcrParseResponse(BaseModel):
+    texto_reconstruido: str
+    ticket: dict[str, Any]
+    payload: dict[str, Any]
+
+
+async def _leer_imagen_validada(file: UploadFile) -> tuple[bytes, str]:
+    """Lee y valida el multipart de imagen de /ocr y /ocr-parse.
+
+    Devuelve (contenido, mime_type). La imagen se procesa en memoria
+    y nunca se escribe a disco.
+    """
     mime_type = (file.content_type or "").lower().strip()
     content = await file.read(MAX_IMAGE_BYTES + 1)
     if mime_type not in ALLOWED_MIME_TYPES:
@@ -226,7 +247,6 @@ async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, má
                     f"(recibido: {file.content_type or 'sin content-type'})."
                 ),
             )
-    # 2. Tamaño máximo, en memoria (la imagen nunca se escribe a disco).
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(
             status_code=413,
@@ -234,10 +254,16 @@ async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, má
         )
     if not content:
         raise HTTPException(status_code=400, detail="El archivo está vacío.")
-    # 3. Configuración (503 claro si falta; /health y /parse no dependen de esto).
+    return content, mime_type
+
+
+def _documentai_document(content: bytes, mime_type: str):
+    """Llama a Document AI (Enterprise Document OCR) y devuelve el
+    documento procesado. 503 si no está configurado o falta la
+    librería; 502 si Document AI devuelve un error."""
     project_id, location, processor_id = _documentai_config()
-    # Import perezoso: sin la librería el módulo importa igual y solo /ocr
-    # responde 503; el resto del servicio sigue funcionando.
+    # Import perezoso: sin la librería el módulo importa igual y solo
+    # /ocr y /ocr-parse responden 503; el resto sigue funcionando.
     try:
         from google.cloud import documentai
     except ImportError:
@@ -248,7 +274,6 @@ async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, má
                 "google-cloud-documentai no está instalada en el servidor."
             ),
         )
-    # 4. Llamada a Document AI (Enterprise Document OCR).
     try:
         client = documentai.DocumentProcessorServiceClient()
         name = client.processor_path(project_id, location, processor_id)
@@ -260,9 +285,38 @@ async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, má
             status_code=502,
             detail=f"Document AI devolvió un error: {exc}",
         )
-    document = result.document
+    return result.document
+
+
+@app.post("/ocr", response_model=OcrResponse)
+async def ocr(file: UploadFile = File(..., description="Imagen jpg/png/webp, máx 10 MB")):
+    content, mime_type = await _leer_imagen_validada(file)
+    document = _documentai_document(content, mime_type)
     return OcrResponse(
         text=document.text or "",
         words=_words_from_document(document),
         pages=len(document.pages),
+    )
+
+
+@app.post("/ocr-parse", response_model=OcrParseResponse)
+async def ocr_parse(file: UploadFile = File(..., description="Imagen jpg/png/webp, máx 10 MB")):
+    """Imagen -> Document AI (sin preprocesar) -> filas reconstruidas
+    desde las posiciones de las palabras -> procesar_ticket.
+
+    Mismas validaciones que /ocr (tipo por magic bytes, máx 10 MB,
+    503 si Document AI no está configurado). La confianza por artículo
+    viene de las palabras de la línea de origen.
+    """
+    content, mime_type = await _leer_imagen_validada(file)
+    document = _documentai_document(content, mime_type)
+    words = _words_from_document(document)
+    reconstruido = reconstruir_texto_desde_palabras(
+        [w.model_dump() for w in words])
+    ticket = procesar_ticket(reconstruido["texto"], reconstruido["lineas"])
+    payload = construir_payload(ticket, [])
+    return OcrParseResponse(
+        texto_reconstruido=reconstruido["texto"],
+        ticket=ticket,
+        payload=payload,
     )

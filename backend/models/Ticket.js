@@ -21,7 +21,15 @@ const ticketSchema = new mongoose.Schema(
     total: { type: Number, required: true },
     // Subtotal antes de impuestos (base del cálculo de recuperación).
     subtotal: { type: Number, default: 0 },
-    // Compras elegibles antes de impuestos. Excluye gasolina, seguros y membresía.
+    // IVA del ticket (el total ya lo incluye). Se guarda para aplicar la
+    // regla eligibleAmount = total − IVA − importes no elegibles.
+    iva: { type: Number, default: 0 },
+    // Descuento total del ticket. Ya está reflejado en el total, así que
+    // no se resta de nuevo en el cálculo de elegibilidad.
+    descuento: { type: Number, default: 0 },
+    // Compras elegibles antes de impuestos: total − IVA − importes de
+    // artículos no elegibles (gasolina, seguros, membresía). NUNCA la
+    // suma de los artículos.
     eligibleAmount: { type: Number, default: 0 },
     currency: { type: String, default: 'MXN' },
     country: { type: String, default: 'MX' },

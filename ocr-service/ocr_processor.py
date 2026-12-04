@@ -43,6 +43,18 @@ Formato de ticket esperado (texto plano del OCR, una línea por artículo):
 Uso:
     python3 ocr_processor.py            # corre la demo con 2 tickets de ejemplo
     from ocr_processor import procesar_ticket, construir_payload
+    from ocr_processor import reconstruir_texto_desde_palabras  # /ocr-parse
+
+Campos de cuadre (paso 2, en el ticket y en resumen_ticket):
+  articulos_impresos (el "ARTICULOS: N" del ticket), articulos_leidos,
+  suma_articulos, diferencia_vs_subtotal (null sin subtotal válido) y
+  cuadra (true solo si conteo y suma coinciden). Cada artículo trae
+  "confianza" (media de la línea de origen en /ocr-parse, null con
+  texto plano) y "revisar" (confianza < 0.85 o importe != cantidad x
+  precio_unitario). membresia_y_cashback trae además
+  "tope_anual_recompensa" ($10,000) y "metas" (cuota de ascenso $600 /
+  $30,000 y membresía completa $1,200 / $60,000, cada una con su
+  faltante y su porcentaje).
 """
 
 import json
@@ -55,6 +67,7 @@ from collections import defaultdict
 TASA_CASHBACK = 0.02            # 2% Ejecutiva
 COSTO_EXTRA_EJECUTIVA = 600.0  # Diferencia Dorada ($600) -> Ejecutiva ($1,200)
 META_REEMBOLSO_ANUAL = 1200.0  # Tope anual de recompensa
+TOPE_ANUAL_RECOMPENSA = 10000.0  # Tope anual de recompensa en pesos
 IVA_TASA = 0.16
 
 # Artículos no elegibles para la recompensa del 2%.
@@ -112,6 +125,15 @@ def _num(s):
     return float(s.replace(",", ""))
 
 
+def _num_seguro(s):
+    """Como _num, pero devuelve None en vez de lanzar ValueError con
+    basura del OCR (p. ej. "total D ITALIANO L A")."""
+    try:
+        return _num(s)
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Normalización del ruido del OCR y parsing del ticket
 # ---------------------------------------------------------------------------
@@ -139,7 +161,11 @@ def _normalizar_linea(linea):
 
 
 def _num_total(s):
-    """Convierte un número de totales con ruido OCR a float."""
+    """Convierte un número de totales con ruido OCR a float.
+
+    Devuelve None si el texto no es un número parseable: un total con
+    basura nunca debe tumbar el parseo del ticket.
+    """
     s = s.strip().rstrip('.-').strip()
     m = re.match(r'^(\d{1,3})\.(\d{3})\s+(\d{1,2})$', s)
     if m:  # "7.264 2": miles con punto, decimal partido, último dígito perdido
@@ -152,7 +178,7 @@ def _num_total(s):
             m = re.match(r'^(\d{1,3})\.(\d{3})[.,](\d{2})$', s)
             if m:  # "7.264.21": coma leída como punto
                 s = f"{m.group(1)}{m.group(2)}.{m.group(3)}"
-    return _num(s)
+    return _num_seguro(s)
 
 
 # Fecha DD/MM/AA o DD/MM/AAAA (el ticket real trae año de 2 dígitos).
@@ -173,6 +199,11 @@ CUPON_RE = re.compile(
     r'CUPON\s+DE\s+DESCUENTO\s+(\d+)[.,\s]+(\d{2})\s*-\s*[A-Z0-9]?',
     re.IGNORECASE)
 PESO_RE = re.compile(r'([\d.,]+)\s*kg\s*@\s*([\d.,]+)\s*/kg', re.IGNORECASE)
+# Número de artículos que imprime el ticket ("ARTICULOS 26",
+# "ARTICULOS: 26", "ARTICULOS : 26"). El encabezado de la tabla
+# ("ARTICULO . DESCRIPCION PRECIO") no trae número y no casa.
+ARTICULOS_IMPRESOS_RE = re.compile(r'ARTICULOS\s*:?\s*(\d{1,3})',
+                                    re.IGNORECASE)
 # Artículo real: hasta 5 caracteres de basura al inicio (ruido OCR),
 # código de 5-13 dígitos + 0-2 letras (a veces pegado a la descripción:
 # "1233131BLACK", "2605360008284ENSALADA"), descripción, hasta 2
@@ -180,13 +211,36 @@ PESO_RE = re.compile(r'([\d.,]+)\s*kg\s*@\s*([\d.,]+)\s*/kg', re.IGNORECASE)
 # basura al final sin dígitos ("A", "A DN", "A >: fi", "a 1").
 # Sin columna de cantidad (cantidad = 1); el formato demo trae la
 # cantidad al final de la descripción y se separa.
-LINEA_ARTICULO = re.compile(
-    r'^.{0,5}?(\d{5,13})([A-Za-z]{0,2})\s*(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
-    r'(\d[\d,]*\.\d{2})[^0-9]*(\d[^0-9]*)?$')
-# Respaldo para líneas sin código legible (código destrozado por el OCR):
-# solo dentro de la sección de artículos, para no tragar totales ni pagos.
+# Respaldo para líneas sin código legible (código destrozado por el OCR:
+# letras en lugar de dígitos, p. ej. "23S131BLACK", "SIS238", "STTOIS"):
+# solo dentro de la sección de artículos y solo si cerca del inicio hay
+# un token "parecido a código" (con al menos un dígito y que no sea un
+# número decimal puro). Así no se cuela la línea de continuación del
+# peso ("Co 0.828 kg", donde el único token con dígitos es el decimal
+# 0.828) y no se rompe el texto Tesseract, donde 9 artículos reales
+# traen el código destrozado. El importe sí exige el formato
+# \d[\d,]*\.\d{2} de siempre.
 LINEA_ARTICULO_SIN_CODIGO = re.compile(
     r'^(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
+    r'(\d[\d,]*\.\d{2})[^0-9]*(\d[^0-9]*)?$')
+_CODIGO_CERCA_DIGITO_RE = re.compile(r'\d')
+_DECIMAL_PURO_RE = re.compile(r'^\d+[.,]\d+$')
+
+
+def _tiene_codigo_cerca(linea, ancho=25):
+    """¿Hay un token parecido a código cerca del inicio de la línea?
+
+    Token con al menos un dígito dentro de los primeros `ancho`
+    caracteres, que no sea un número decimal puro ("0.828" es un peso,
+    no un código; "23S131BLACK", "SIS238" o "688-438" sí lo son).
+    """
+    for token in linea[:ancho].split():
+        if (_CODIGO_CERCA_DIGITO_RE.search(token)
+                and not _DECIMAL_PURO_RE.match(token.strip('.,'))):
+            return True
+    return False
+LINEA_ARTICULO = re.compile(
+    r'^.{0,5}?(\d{5,13})([A-Za-z]{0,2})\s*(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
     r'(\d[\d,]*\.\d{2})[^0-9]*(\d[^0-9]*)?$')
 _CANTIDAD_FINAL_RE = re.compile(r'^(.*?)\s+(\d{1,3})$')
 
@@ -214,32 +268,230 @@ def _peso_desde_codigo(codigo):
     return None
 
 
-def _agregar_articulo(ticket, codigo, descripcion, cantidad, importe):
+def _agregar_articulo(ticket, codigo, descripcion, cantidad, importe,
+                      confianza=None):
     dep, cat, marca = clasificar(descripcion)
     elegible = not any(e in descripcion.upper()
                        for e in EXCLUSIONES_ELEGIBLE)
+    precio_unitario = (round(importe / cantidad, 2) if cantidad else 0.0)
+    # "revisar" si la confianza de la línea de origen es baja (< 0.85)
+    # o si el importe no cuadra con cantidad x precio unitario.
+    revisar = bool(
+        (confianza is not None and confianza < 0.85)
+        or abs(importe - cantidad * precio_unitario) > 0.01)
     ticket["articulos"].append({
         "codigo": codigo,
         "descripcion": descripcion.strip(),
         "cantidad": cantidad,
-        "precio_unitario": round(importe / cantidad, 2),
+        "precio_unitario": precio_unitario,
         "importe": importe,
         "elegible": elegible,
         "categoria": {"departamento": dep,
                       "categoria": cat,
                       "marca": marca},
+        "confianza": (round(confianza, 4)
+                      if confianza is not None else None),
+        "revisar": revisar,
     })
 
 
-def procesar_ticket(texto_ocr):
-    """Extrae los datos estructurados de un ticket a partir del texto OCR."""
+# ---------------------------------------------------------------------------
+# Reconstrucción de filas desde las palabras de Document AI (POST /ocr-parse)
+# ---------------------------------------------------------------------------
+# La imagen va a Document AI SIN preprocesar. Su texto plano no junta la
+# columna de precios con las descripciones, así que las filas se
+# reconstruyen desde las posiciones (bbox normalizados 0-1) de las
+# palabras: se descarta lo que está fuera de la columna del ticket
+# (calculadora, bordes), se estima y corrige la inclinación de las
+# líneas, se agrupa por altura y se ordena por x dentro de cada fila.
+# Las coordenadas de Document AI ya vienen prácticamente sin
+# inclinación: la pendiente estimada suele ser ~0.005. (OJO: estimar la
+# pendiente por la mediana de pares de palabras vecinas da ~0.05 y
+# ROMPE la reconstrucción; la búsqueda en rejilla por varianza
+# intra-fila es la que funciona.)
+
+_PENDIENTES_REJILLA = [round(-0.06 + 0.005 * i, 3) for i in range(25)]
+
+
+def _agrupar_filas(palabras, tolerancia):
+    """Agrupa palabras en filas por su y' corregida.
+
+    palabras: lista de dicts con "y_corr". El centro de la fila es la
+    media corriente de las y' que ya entraron; si |y' - centro| <=
+    tolerancia la palabra entra en la fila (y el centro se actualiza),
+    si no abre una fila nueva. Devuelve listas de índices.
+    """
+    orden = sorted(range(len(palabras)), key=lambda i: palabras[i]["y_corr"])
+    filas = []
+    for i in orden:
+        y = palabras[i]["y_corr"]
+        if filas and abs(y - filas[-1]["centro"]) <= tolerancia:
+            filas[-1]["idx"].append(i)
+            ys = [palabras[j]["y_corr"] for j in filas[-1]["idx"]]
+            filas[-1]["centro"] = sum(ys) / len(ys)
+        else:
+            filas.append({"idx": [i], "centro": y})
+    return [f["idx"] for f in filas]
+
+
+def _puntaje_filas(palabras, filas):
+    """Desviación RMS intra-fila de y' (solo filas de más de 1 palabra).
+
+    La pendiente correcta es la que minimiza este puntaje: con la
+    inclinación corregida, las palabras de una misma línea quedan a la
+    misma altura. Si no hay ninguna fila de más de 1 palabra, inf.
+    """
+    suma = 0.0
+    n = 0
+    for idxs in filas:
+        if len(idxs) < 2:
+            continue
+        ys = [palabras[i]["y_corr"] for i in idxs]
+        media = sum(ys) / len(ys)
+        for y in ys:
+            suma += (y - media) ** 2
+            n += 1
+    if n == 0:
+        return float("inf")
+    return (suma / n) ** 0.5
+
+
+def reconstruir_texto_desde_palabras(words):
+    """Reconstruye el texto de un ticket desde las palabras de Document AI.
+
+    Entrada: lista de palabras {"text", "confidence", "bbox":
+    {x_min, y_min, x_max, y_max}} con coordenadas normalizadas 0-1.
+
+    Devuelve {"texto": str, "lineas": [{"texto": str, "palabras": [...]}],
+    "columna": [x_lo, x_hi], "pendiente": float}. Las "lineas" llevan
+    las palabras de origen de cada fila: procesar_ticket las usa para
+    la confianza por artículo.
+    """
+    norm = []
+    for w in words or []:
+        if not isinstance(w, dict):
+            continue
+        texto = (w.get("text") or "").strip()
+        if not texto:
+            continue
+        bbox = w.get("bbox") or {}
+        try:
+            x_min = float(bbox.get("x_min", 0.0))
+            x_max = float(bbox.get("x_max", 0.0))
+            y_min = float(bbox.get("y_min", 0.0))
+            y_max = float(bbox.get("y_max", 0.0))
+        except (TypeError, ValueError):
+            continue
+        norm.append({
+            "text": texto,
+            "confidence": w.get("confidence"),
+            "bbox": bbox,
+            "cx": (x_min + x_max) / 2.0,
+            "cy": (y_min + y_max) / 2.0,
+            "altura": max(0.0, y_max - y_min),
+        })
+    if not norm:
+        return {"texto": "", "lineas": [], "columna": [0.0, 1.0],
+                "pendiente": 0.0}
+
+    # 1. Columna del ticket: histograma de centros-x en 20 bins de 0.05.
+    # Se toma el bin máximo y se expande a izquierda/derecha mientras el
+    # bin tenga >= max(5, 10% del máximo). Lo que queda fuera (la
+    # calculadora de la foto, bordes) se descarta.
+    hist = [0] * 20
+    for p in norm:
+        b = min(19, max(0, int(p["cx"] / 0.05)))
+        hist[b] += 1
+    max_bin = max(range(20), key=lambda b: hist[b])
+    umbral = max(5, 0.10 * hist[max_bin])
+    lo = max_bin
+    while lo > 0 and hist[lo - 1] >= umbral:
+        lo -= 1
+    hi = max_bin
+    while hi < 19 and hist[hi + 1] >= umbral:
+        hi += 1
+    col_lo = lo * 0.05 - 0.01
+    col_hi = (hi + 1) * 0.05 + 0.01
+    dentro = [p for p in norm if col_lo <= p["cx"] <= col_hi]
+    if not dentro:
+        dentro = norm
+
+    # 2. Tolerancia de fila: 0.6 * altura mediana de letra.
+    alturas = sorted(p["altura"] for p in dentro if p["altura"] > 0)
+    mediana = alturas[len(alturas) // 2] if alturas else 0.01
+    tolerancia = 0.6 * mediana
+
+    # 3. Inclinación: búsqueda en rejilla de -0.06 a +0.06 (paso 0.005);
+    # para cada pendiente se corrige y' = y - pendiente*x, se agrupan
+    # las filas y se puntúa con la desviación RMS intra-fila. En caso
+    # de empate gana la pendiente de menor valor absoluto; si no hay
+    # filas de más de 1 palabra, pendiente 0.
+    mejor_puntaje = None
+    mejor_pendiente = 0.0
+    for pendiente in _PENDIENTES_REJILLA:
+        for p in dentro:
+            p["y_corr"] = p["cy"] - pendiente * p["cx"]
+        puntaje = _puntaje_filas(dentro, _agrupar_filas(dentro, tolerancia))
+        if (mejor_puntaje is None
+                or puntaje < mejor_puntaje - 1e-12
+                or (abs(puntaje - mejor_puntaje) <= 1e-12
+                    and abs(pendiente) < abs(mejor_pendiente))):
+            mejor_puntaje = puntaje
+            mejor_pendiente = pendiente
+    if mejor_puntaje is None or mejor_puntaje == float("inf"):
+        mejor_pendiente = 0.0
+
+    # 4. Reagrupar con la mejor pendiente, ordenar por x dentro de cada
+    # fila y unir con espacios; las filas se unen con '\n'.
+    for p in dentro:
+        p["y_corr"] = p["cy"] - mejor_pendiente * p["cx"]
+    lineas = []
+    for idxs in _agrupar_filas(dentro, tolerancia):
+        pals = [dentro[i] for i in sorted(idxs, key=lambda i: dentro[i]["cx"])]
+        lineas.append({
+            "texto": " ".join(p["text"] for p in pals),
+            "palabras": [{"text": p["text"], "confidence": p["confidence"],
+                          "bbox": p["bbox"]} for p in pals],
+        })
+    return {"texto": "\n".join(l["texto"] for l in lineas),
+            "lineas": lineas,
+            "columna": [round(col_lo, 3), round(col_hi, 3)],
+            "pendiente": mejor_pendiente}
+
+
+def procesar_ticket(texto_ocr, lineas=None):
+    """Extrae los datos estructurados de un ticket a partir del texto OCR.
+
+    lineas (opcional): lista alineada con las líneas de texto_ocr, cada
+    una {"texto": str, "palabras": [{"text", "confidence", "bbox"}]},
+    como devuelve reconstruir_texto_desde_palabras. Solo se usa para la
+    confianza por artículo; con texto plano (Tesseract) es None y la
+    confianza queda en null.
+    """
     ticket = {"fecha": None, "ticket_id": None, "subtotal": 0.0,
               "iva": 0.0, "total": 0.0, "descuento": 0.0,
-              "descuentos": [], "articulos": []}
+              "descuentos": [], "articulos": [],
+              "articulos_impresos": None}
     en_articulos = False    # entre el encabezado ARTICULOS y el subtotal
     subtotal_visto = False
+    subtotal_leido = False  # la línea de subtotal trajo un número válido
     peso_pendiente = None   # peso (kg) de la línea "X kg @ Y /kg" anterior
     peso_contexto = False   # se vio una línea de peso sin peso legible
+
+    # Confianza media por línea (solo en /ocr-parse, donde cada línea
+    # trae sus palabras de Document AI). La clave es la línea
+    # normalizada, igual que la que se compara en el bucle.
+    confianza_por_linea = {}
+    if lineas:
+        for l in lineas:
+            if not isinstance(l, dict):
+                continue
+            confs = [p.get("confidence") for p in (l.get("palabras") or [])
+                     if isinstance(p, dict)
+                     and p.get("confidence") is not None]
+            if confs:
+                confianza_por_linea[_normalizar_linea(l.get("texto", ""))] = (
+                    sum(confs) / len(confs))
 
     for linea_cruda in texto_ocr.splitlines():
         linea = _normalizar_linea(linea_cruda)
@@ -261,25 +513,41 @@ def procesar_ticket(texto_ocr):
         m = TICKET_RE.search(linea)
         if m and not ticket["ticket_id"]:
             ticket["ticket_id"] = m.group(1)
+        if ticket["articulos_impresos"] is None:
+            m = ARTICULOS_IMPRESOS_RE.search(linea)
+            if m:
+                try:
+                    ticket["articulos_impresos"] = int(m.group(1))
+                except ValueError:
+                    pass
         if "ARTICULO" in linea.upper() and not subtotal_visto:
             en_articulos = True
         m = SUBTOTAL_RE.match(linea)
         if m:
-            ticket["subtotal"] = _num_total(m.group(1))
+            valor = _num_total(m.group(1))
+            if valor is not None:
+                ticket["subtotal"] = valor
+                subtotal_leido = True
             subtotal_visto = True
             en_articulos = False
             continue
         m = DESCUENTO_RE.match(linea)
         if m:
-            ticket["descuento"] = _num_total(m.group(1))
+            valor = _num_total(m.group(1))
+            if valor is not None:
+                ticket["descuento"] = valor
             continue
         m = TOTAL_RE.match(linea)
         if m:
-            ticket["total"] = _num_total(m.group(1))
+            valor = _num_total(m.group(1))
+            if valor is not None:
+                ticket["total"] = valor
             continue
         m = IVA_RE.match(linea)
         if m:
-            ticket["iva"] = _num(m.group(1))
+            valor = _num_seguro(m.group(1))
+            if valor is not None:
+                ticket["iva"] = valor
             continue
         if "CUPON" in linea.upper() and "DESCUENTO" in linea.upper():
             m = CUPON_RE.search(linea)
@@ -297,7 +565,7 @@ def procesar_ticket(texto_ocr):
             continue
         m = PESO_RE.search(linea)
         if m:
-            peso_pendiente = _num(m.group(1))
+            peso_pendiente = _num_seguro(m.group(1))
             continue
         if '/kg' in linea.lower():
             peso_contexto = True
@@ -308,7 +576,7 @@ def procesar_ticket(texto_ocr):
             codigo, _letras, descripcion, importe_s, _resto = m.groups()
             descripcion, cantidad = _separar_cantidad(descripcion)
             articulo = (codigo, descripcion, cantidad, _num(importe_s))
-        elif en_articulos:
+        elif en_articulos and _tiene_codigo_cerca(linea):
             m = LINEA_ARTICULO_SIN_CODIGO.match(linea)
             if m and re.search(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]',
                                m.group(1)):
@@ -323,7 +591,8 @@ def procesar_ticket(texto_ocr):
                 peso = _peso_desde_codigo(codigo)
                 if peso:
                     cantidad = peso
-            _agregar_articulo(ticket, codigo, descripcion, cantidad, importe)
+            _agregar_articulo(ticket, codigo, descripcion, cantidad, importe,
+                              confianza_por_linea.get(linea))
             continue
 
     # Respaldo del folio solo si no apareció ninguna línea TICKET:.
@@ -341,6 +610,22 @@ def procesar_ticket(texto_ocr):
     if ticket["subtotal"] == 0.0 and ticket["articulos"]:
         ticket["subtotal"] = round(
             sum(a["importe"] for a in ticket["articulos"]), 2)
+    # Campos de cuadre (paso 2): se calculan aquí, en el backend, nunca
+    # en el frontend. diferencia_vs_subtotal es null si el ticket no
+    # trajo una línea de subtotal válida.
+    ticket["articulos_leidos"] = len(ticket["articulos"])
+    ticket["suma_articulos"] = round(
+        sum(a["importe"] for a in ticket["articulos"]), 2)
+    if subtotal_leido:
+        ticket["diferencia_vs_subtotal"] = round(
+            ticket["suma_articulos"] - ticket["subtotal"], 2)
+    else:
+        ticket["diferencia_vs_subtotal"] = None
+    ticket["cuadra"] = bool(
+        ticket["articulos_impresos"] is not None
+        and ticket["articulos_leidos"] == ticket["articulos_impresos"]
+        and ticket["diferencia_vs_subtotal"] is not None
+        and abs(ticket["diferencia_vs_subtotal"]) <= 0.01)
     return ticket
 
 
@@ -394,10 +679,29 @@ def _base_elegible_ticket(ticket):
     return elegibles
 
 
+# Metas de membresía con nombre: (nombre, meta de reembolso $,
+# compras sin IVA requeridas $). La recompensa anual tiene tope de
+# $10,000 (antes el tope efectivo era la meta de $1,200).
+METAS_MEMBRESIA = (
+    ("cuota de ascenso", COSTO_EXTRA_EJECUTIVA, 30000.0),
+    ("membresía completa", META_REEMBOLSO_ANUAL, 60000.0),
+)
+
+
 def calcular_membresia(tickets):
     """Acumulados de membresía Ejecutiva sobre una lista de tickets."""
     sin_iva = round(sum(_base_elegible_ticket(t) for t in tickets), 2)
-    cashback = round(sin_iva * TASA_CASHBACK, 2)
+    cashback = min(round(sin_iva * TASA_CASHBACK, 2), TOPE_ANUAL_RECOMPENSA)
+    metas = [{
+        "nombre": nombre,
+        "meta_reembolso": meta_reembolso,
+        "requiere_compras_sin_iva": requiere,
+        "compras_acumuladas": sin_iva,
+        "faltante_compras": round(max(0.0, requiere - sin_iva), 2),
+        "faltante_reembolso": round(max(0.0, meta_reembolso - cashback), 2),
+        "progreso_porcentaje": round(
+            min(100.0, sin_iva / requiere * 100), 2),
+    } for nombre, meta_reembolso, requiere in METAS_MEMBRESIA]
     return {
         "compras_totales_sin_iva": sin_iva,
         "cashback_generado": cashback,
@@ -407,6 +711,8 @@ def calcular_membresia(tickets):
             min(100.0, cashback / META_REEMBOLSO_ANUAL * 100), 2),
         "meta_reembolso_anual": META_REEMBOLSO_ANUAL,
         "costo_extra_ejecutiva": COSTO_EXTRA_EJECUTIVA,
+        "tope_anual_recompensa": TOPE_ANUAL_RECOMPENSA,
+        "metas": metas,
     }
 
 
@@ -442,6 +748,13 @@ def construir_payload(ticket_actual, historial_tickets):
     resumen["descuento"] = ticket_actual.get("descuento", 0.0)
     resumen["descuentos"] = ticket_actual.get("descuentos", [])
     resumen["articulos"] = ticket_actual["articulos"]
+    resumen["articulos_impresos"] = ticket_actual.get("articulos_impresos")
+    resumen["articulos_leidos"] = ticket_actual.get(
+        "articulos_leidos", len(ticket_actual["articulos"]))
+    resumen["suma_articulos"] = ticket_actual.get("suma_articulos")
+    resumen["diferencia_vs_subtotal"] = ticket_actual.get(
+        "diferencia_vs_subtotal")
+    resumen["cuadra"] = ticket_actual.get("cuadra", False)
     return {
         "resumen_ticket": resumen,
         "membresia_y_cashback": calcular_membresia(todos),
