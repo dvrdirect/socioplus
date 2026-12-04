@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const multer = require('multer');
 const { XMLParser } = require('fast-xml-parser');
 const Ticket = require('../models/Ticket');
@@ -168,8 +169,11 @@ function construirMetas(eligibleTotal) {
 
 // Resumen para el panel: gasto elegible y recompensa del 2% (tope $10,000/año).
 router.get('/summary', async (req, res) => {
+  // OJO: aggregate() NO convierte strings a ObjectId (find() sí lo hace).
+  // req.userId viene del JWT como string; sin esta conversión el $match
+  // nunca coincidía con el ObjectId guardado y el resumen siempre daba 0.
   const agg = await Ticket.aggregate([
-    { $match: { user: req.userId } },
+    { $match: { user: new mongoose.Types.ObjectId(req.userId) } },
     {
       $group: {
         _id: null,
