@@ -33,7 +33,13 @@ Formato de ticket esperado (texto plano del OCR, una línea por artículo):
   Real (ticket de papel de Costco México; sin cantidad, cantidad = 1):
     <codigo>[letra] <DESCRIPCION> <importe> [A]
     Ej: 6262016S PAPEL HIGIENICO 449.08 A
-    Artículos por peso: "0.828 kg @ 160.08 /kg" + línea de código largo.
+    Artículos por peso: "0.828 kg @ 160.08 / kg" + línea de código largo
+    (EAN de peso variable). Semántica verificada en foto (T3 y
+    referencia): el número tras @ es el IMPORTE (160.08), NO el precio
+    por kg (0.828 x 160.08 = 132.55 ≠ 160.08), y se ignora; cantidad =
+    peso en kg y precio_unitario = importe / cantidad ($/kg). Si la
+    línea de peso no trae número legible, el peso se saca del EAN
+    (codigo[7:12], 5 dígitos de peso en gramos).
     Descuentos: "CUPON DE DESCUENTO 27.66-R" (montos negativos).
   Totales reales: "Sub-total 7,264.21", "Descuento 163.11-",
     "Total 7,101.10", "IVA 16.00% 696.27". Fecha DD/MM/AA o DD/MM/AAAA.
@@ -45,16 +51,29 @@ Uso:
     from ocr_processor import procesar_ticket, construir_payload
     from ocr_processor import reconstruir_texto_desde_palabras  # /ocr-parse
 
-Campos de cuadre (paso 2, en el ticket y en resumen_ticket):
+Campos de cuadre (en el ticket y en resumen_ticket):
   articulos_impresos (el "ARTICULOS: N" del ticket), articulos_leidos,
   suma_articulos, diferencia_vs_subtotal (null sin subtotal válido) y
-  cuadra (true solo si conteo y suma coinciden). Cada artículo trae
-  "confianza" (media de la línea de origen en /ocr-parse, null con
-  texto plano) y "revisar" (confianza < 0.85 o importe != cantidad x
-  precio_unitario). membresia_y_cashback trae además
-  "tope_anual_recompensa" ($10,000) y "metas" (cuota de ascenso $600 /
-  $30,000 y membresía completa $1,200 / $60,000, cada una con su
-  faltante y su porcentaje).
+  cuadra (true solo si conteo y suma coinciden). El cuadre es
+  adaptativo (C2): diferencia_bruta = suma − subtotal y
+  diferencia_neta_cupones = bruta − Σ|cupones|; diferencia_vs_subtotal
+  es la de menor valor absoluto y cuadre_base dice cuál se usó
+  ("bruta", "neta_cupones", "sin_cupones"). validacion_cruzada (C5)
+  comprueba subtotal − descuento = total (o subtotal + IVA = total en
+  demo) y correcciones registra las reparaciones aceptadas (descuento
+  con punto perdido, total por testigo de Pagos). estado_cuadre (PASO
+  4) resume para la UI: "cuadra", "revisar_lectura" (validación
+  fallida, conteo distinto o sin verificar, o artículo marcado) o
+  "ticket_no_cuadra_solo" (encabezado consistente, sin artículos
+  dudosos, pero las líneas no suman). Cada artículo trae "confianza"
+  (media de la línea de origen en /ocr-parse, null con texto plano) y
+  "revisar" (confianza < 0.85, importe != cantidad x precio_unitario,
+  importe > subtotal (C6) o cantidad dudosa (C7)); con un solo
+  artículo implausible y cuadre fallido, "sugerencia_importe" ofrece
+  el valor que haría cuadrar el ticket (nunca se aplica solo).
+  membresia_y_cashback trae además "tope_anual_recompensa" ($10,000) y
+  "metas" (cuota de ascenso $600 / $30,000 y membresía completa
+  $1,200 / $60,000, cada una con su faltante y su porcentaje).
 """
 
 import json
@@ -76,23 +95,44 @@ EXCLUSIONES_ELEGIBLE = ("GASOLINA", "SEGURO", "MEMBRESIA", "MEMBRESÍA")
 # ---------------------------------------------------------------------------
 # Catálogo: reglas de clasificación por palabras clave
 # (departamento, categoría) según palabras en la descripción.
+# Solo PALABRA COMPLETA (" PAN " en " PAN CERO ", nunca substring):
+# el `or p.strip() in texto` anterior hacía que AGUA casara dentro de
+# AGUACATE (Bebidas) y PAN dentro de EMPANIZADA o PANTA (Panadería).
+# Las variantes de plural/diminutivo van explícitas (TORTILLAS,
+# TOALLITAS, CALCETINES...) porque el match por palabra completa ya no
+# las cubre por substring. Frutas y Verduras va DESPUÉS de Bebidas
+# para que "JUGO LIMON" siga siendo Bebidas (JUGO casa primero).
 # ---------------------------------------------------------------------------
 REGLAS_CATEGORIA = [
-    (("TELEVISOR", "PANTALLA", "TV "), ("Electrónicos", "Televisores")),
+    (("TELEVISOR", "PANTALLA", "TV"), ("Electrónicos", "Televisores")),
     (("CELULAR", "SMARTPHONE"), ("Electrónicos", "Celulares")),
     (("LAPTOP", "COMPUTADORA", "TABLET"), ("Electrónicos", "Computadoras")),
     (("AUDIFONO", "BOCINA", "PARLANTE"), ("Electrónicos", "Audio")),
     (("LECHE", "YOGHURT", "YOGURT", "QUESO", "MANTEQUILLA"),
      ("Alimentos", "Lácteos")),
-    (("PAN ", "PANQUE", "BOLLO", "TORTILLA"), ("Alimentos", "Panadería")),
-    (("POLLO", "CARNE", "RES ", "CERDO", "SALMON", "PESCADO"),
+    (("PAN", "PANQUE", "BOLLO", "TORTILLA", "TORTILLAS"),
+     ("Alimentos", "Panadería")),
+    (("POLLO", "CARNE", "RES", "CERDO", "SALMON", "PESCADO", "ATUN",
+      "TILAPIA", "CAMARON", "MOJARRA", "PULPO", "TRUCHA", "MOLIDA"),
      ("Alimentos", "Carnes y Pescados")),
     (("HUEVO", "ARROZ", "ACEITE", "AZUCAR", "HARINA", "FRIJOL", "PASTA"),
      ("Alimentos", "Despensa")),
     (("DETERGENTE", "JABON", "CLORO", "SUAVIZANTE", "LIMPIADOR"),
      ("Limpieza", "Limpieza del hogar")),
-    (("PAPEL HIGIENICO", "SERVILLETA", "TOALLA"), ("Hogar", "Papel y desechables")),
-    (("AGUA ", "REFRESCO", "JUGO"), ("Alimentos", "Bebidas")),
+    (("PAPEL HIGIENICO", "SERVILLETA", "TOALLA", "TOALLITA", "TOALLITAS"),
+     ("Hogar", "Papel y desechables")),
+    (("AGUA", "REFRESCO", "JUGO", "CAFE"), ("Alimentos", "Bebidas")),
+    (("AGUACATE", "MANZANA", "PLATANO", "TORONJA", "LIMON", "NARANJA",
+      "TOMATE", "CEBOLLA", "PAPA", "LECHUGA", "ZANAHORIA", "PIMIENTO",
+      "PEPINO", "SANDIA", "MELON", "UVA", "FRESA", "PIÑA", "MANGO",
+      "PERA", "AJO", "CHILE", "ELOTE", "CALABAZA", "BROCOLI", "ESPINACA",
+      "ENSALADA", "VERDURA", "VERDURAS", "FRUTA", "FRUTAS"),
+     ("Alimentos", "Frutas y Verduras")),
+    (("PANTALON", "PANTALONES", "PANTA", "BLUSA", "CAMISETA", "PLAYERA",
+      "CALCETA", "CALCETAS", "CALCETIN", "CALCETINES", "MEZCLILLA",
+      "JEANS", "VESTIDO", "FALDA", "CHAMARRA", "SUETER", "SABANA",
+      "SABANAS", "CAMA", "COLCHA", "ALMOHADA", "ROPA"),
+     ("Hogar", "Ropa y textiles")),
 ]
 
 MARCAS_CONOCIDAS = (
@@ -107,8 +147,7 @@ def clasificar(descripcion):
     texto = " " + descripcion.upper() + " "
     departamento, categoria = "General", "Otros"
     for palabras, (dep, cat) in REGLAS_CATEGORIA:
-        if any(" " + p.strip() + " " in texto or p.strip() in texto
-               for p in palabras):
+        if any(" " + p.strip() + " " in texto for p in palabras):
             departamento, categoria = dep, cat
             break
     marca = "Sin marca"
@@ -226,19 +265,38 @@ IVA_RE = re.compile(r'^IVA\s+(?:[\d.,]+\s*[x%]\s+)?([\d][\d.,]*)',
 CUPON_RE = re.compile(
     r'CUPON\s+DE\s+DESCUENTO\s+(\d+)[.,\s]+(\d{2})\s*-\s*[A-Z0-9]?',
     re.IGNORECASE)
-PESO_RE = re.compile(r'([\d.,]+)\s*kg\s*@\s*([\d.,]+)\s*/kg', re.IGNORECASE)
+# Testigos del total en el bloque de Pagos ("VALE ELECTRONICO 400.00",
+# "DEBITO 2,643.00", "TC COSTCO 2,680.60"): solo el formato resumen
+# (método + importe al final de la línea). Las líneas de detalle
+# ("VALE ELECTRONICO : $ 400.00", "DEBITO $ 2,993.75") no casan por el
+# ":" / "$", y el ruido "TC COSTCO bo7.101.10" no casa por el ancla de
+# fin de línea (el importe quedaría partido en "7.10" + "1.10").
+PAGOS_RE = re.compile(
+    r'^(VALE ELECTRONICO|DEBITO|TC COSTCO|CREDITO|EFECTIVO)'
+    r'\s+[A-Za-z]{0,2}\s*([\d,]+\.\d{2})\s*$', re.IGNORECASE)
+PESO_RE = re.compile(r'([\d.,]+)\s*kg\s*@\s*([\d.,]+)\s*/\s*kg',
+                      re.IGNORECASE)
 # Número de artículos que imprime el ticket ("ARTICULOS 26",
 # "ARTICULOS: 26", "ARTICULOS : 26"). El encabezado de la tabla
 # ("ARTICULO . DESCRIPCION PRECIO") no trae número y no casa.
 ARTICULOS_IMPRESOS_RE = re.compile(r'ARTICULOS\s*:?\s*(\d{1,3})',
                                     re.IGNORECASE)
 # Artículo real: hasta 5 caracteres de basura al inicio (ruido OCR),
-# código de 5-13 dígitos + 0-2 letras (a veces pegado a la descripción:
-# "1233131BLACK", "2605360008284ENSALADA"), descripción, hasta 2
-# caracteres de basura pegados al importe ("!21.72", "$36.56"), importe y
-# basura al final sin dígitos ("A", "A DN", "A >: fi", "a 1").
+# código de 4-13 dígitos (hay códigos de 4 dígitos, p. ej. "8993 KS
+# TOMATE") + un marcador opcional pegado al código, descripción, hasta
+# 2 caracteres de basura pegados al importe ("!21.72", "$36.56"),
+# importe y basura al final sin dígitos ("A", "A DN", "A >: fi", "a 1").
 # Sin columna de cantidad (cantidad = 1); el formato demo trae la
 # cantidad al final de la descripción y se separa.
+# El marcador opcional tras el código es SOLO "KS" (marca Kirkland
+# Signature: "1454442KS PECHUGAS", "6262016KS PAPEL HIGIENICO") cuando
+# va pegado al código y seguido de espacio, o una sola letra suelta
+# seguida de espacio ("6262016S PAPEL"). Antes el grupo
+# `([A-Za-z]{0,2})` se comía las 2 primeras letras de la descripción
+# cuando el código iba pegado a ella ("1814492PANTALON" -> "NTALON",
+# "2683256013604MOLIDA" -> "LIDA"): las palabras crudas de Document AI
+# vienen completas, la pérdida era del regex. El grupo es no
+# capturador: LINEA_ARTICULO tiene 4 grupos (antes 5).
 # Respaldo para líneas sin código legible (código destrozado por el OCR:
 # letras en lugar de dígitos, p. ej. "23S131BLACK", "SIS238", "STTOIS"):
 # solo dentro de la sección de artículos y solo si cerca del inicio hay
@@ -268,27 +326,40 @@ def _tiene_codigo_cerca(linea, ancho=25):
             return True
     return False
 LINEA_ARTICULO = re.compile(
-    r'^.{0,5}?(\d{5,13})([A-Za-z]{0,2})\s*(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
+    r'^.{0,5}?(\d{4,13})(?:[Kk][Ss]\s+|[A-Za-z](?=\s))?\s*(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
     r'(\d[\d,]*\.\d{2})[^0-9]*(\d[^0-9]*)?$')
 _CANTIDAD_FINAL_RE = re.compile(r'^(.*?)\s+(\d{1,3})$')
 
 
 def _separar_cantidad(descripcion):
     """Si la descripción termina en un número suelto (formato demo), es la
-    cantidad; si no, cantidad 1 (formato real)."""
+    cantidad; si no, cantidad 1 (formato real). Devuelve (descripcion,
+    cantidad, cantidad_dudosa): un 0 final nunca es una cantidad válida
+    (T3: "AGUACATE HASS 1.5K 0" trae un 0 espurio del OCR) y se trata
+    como 1 dudosa, para revisión."""
     m = _CANTIDAD_FINAL_RE.match(descripcion.strip())
     if m:
-        return m.group(1).strip(), int(m.group(2))
-    return descripcion.strip(), 1
+        cantidad = int(m.group(2))
+        if cantidad == 0:
+            return m.group(1).strip(), 1, True
+        return m.group(1).strip(), cantidad, False
+    return descripcion.strip(), 1, False
 
 
 def _peso_desde_codigo(codigo):
-    """Peso (kg) embebido en un código EAN de peso variable: '2' + 5 dígitos
-    de artículo + 6 dígitos de peso en gramos + verificador. Solo se usa
-    cuando la línea anterior era de peso (ver procesar_ticket)."""
+    """Peso (kg) embebido en un código EAN de peso variable.
+
+    Layout verificado en fotos (T3 y referencia 10/11/2026): '2' + 6
+    dígitos de artículo + 5 dígitos de peso en gramos + dígito
+    verificador. P. ej. 2683256013604 -> "01360" = 1.360 kg,
+    2605360008758 -> "00875" = 0.875 kg, 2605360008284 -> "00828" =
+    0.828 kg. El peso está en codigo[7:12] (el slice anterior [6:12]
+    daba 601360 g = 601 kg, absurdo). Solo se usa cuando la línea
+    anterior era de peso (ver procesar_ticket).
+    """
     if len(codigo) in (12, 13) and codigo.startswith('2'):
         try:
-            gramos = int(codigo[6:12])
+            gramos = int(codigo[7:12])
         except ValueError:
             return None
         if 0 < gramos < 100000:
@@ -297,16 +368,24 @@ def _peso_desde_codigo(codigo):
 
 
 def _agregar_articulo(ticket, codigo, descripcion, cantidad, importe,
-                      confianza=None):
+                      confianza=None, cantidad_dudosa=False):
     dep, cat, marca = clasificar(descripcion)
     elegible = not any(e in descripcion.upper()
                        for e in EXCLUSIONES_ELEGIBLE)
+    # Una cantidad 0 (o negativa) nunca es válida: se trata como 1
+    # dudosa (C7). La cantidad dudosa marca revisar aunque el importe
+    # cuadre con cantidad x precio_unitario.
+    if not cantidad or cantidad <= 0:
+        cantidad = 1
+        cantidad_dudosa = True
     precio_unitario = (round(importe / cantidad, 2) if cantidad else 0.0)
-    # "revisar" si la confianza de la línea de origen es baja (< 0.85)
-    # o si el importe no cuadra con cantidad x precio unitario.
+    # "revisar" si la confianza de la línea de origen es baja (< 0.85),
+    # si el importe no cuadra con cantidad x precio unitario, o si la
+    # cantidad es dudosa (C7).
     revisar = bool(
         (confianza is not None and confianza < 0.85)
-        or abs(importe - cantidad * precio_unitario) > 0.01)
+        or abs(importe - cantidad * precio_unitario) > 0.01
+        or cantidad_dudosa)
     ticket["articulos"].append({
         "codigo": codigo,
         "descripcion": descripcion.strip(),
@@ -487,6 +566,163 @@ def reconstruir_texto_desde_palabras(words):
             "pendiente": mejor_pendiente}
 
 
+def _candidatos_descuento(digitos):
+    """Candidatos de reparación para un descuento leído sin punto
+    decimal (o con un dígito de más): inserción del punto en cada
+    posición, y borrado de un dígito + inserción del punto. P. ej.
+    "60075" -> 6.0075, 60.075, 60.75, 600.75, 6007.5 (y las variantes
+    con un dígito borrado). Sin duplicados, en orden de generación."""
+    cands = []
+    for i in range(1, len(digitos)):
+        cands.append(float(digitos[:i] + "." + digitos[i:]))
+    for j in range(len(digitos)):
+        resto = digitos[:j] + digitos[j + 1:]
+        for i in range(1, len(resto)):
+            cands.append(float(resto[:i] + "." + resto[i:]))
+    vistos = set()
+    out = []
+    for c in cands:
+        if c not in vistos:
+            vistos.add(c)
+            out.append(c)
+    return out
+
+
+def _validar_totales(ticket, descuento_crudo, testigos):
+    """Validación cruzada de los totales del encabezado (C5).
+
+    Comprueba la identidad del ticket en sus dos estilos (real:
+    subtotal − descuento = total; demo: subtotal + IVA = total) con
+    tolerancia $1.00. Si falla, intenta reparar el descuento (punto
+    decimal perdido, p. ej. 60075 → 60.75) y el total (testigo del
+    bloque de Pagos) y SOLO acepta la reparación si el resultado
+    cuadra; toda reparación queda registrada en "correcciones". Si
+    nada valida, se conservan los valores leídos (nunca se ponen en 0
+    en silencio) y la validación queda en False. Un descuento mayor
+    que el subtotal sin reparación válida también se conserva y se
+    marca. La cantidad en letra NO se usa como testigo: el OCR parte
+    las palabras de forma impredecible y las líneas de Pagos ya
+    atestiguan el total en todos los tickets probados.
+
+    Devuelve (validacion, correcciones); muta ticket["descuento"] y
+    ticket["total"] cuando una reparación valida. "ok" es None cuando
+    faltan totales y no se puede validar.
+    """
+    subtotal = ticket.get("subtotal") or 0.0
+    descuento = ticket.get("descuento") or 0.0
+    total = ticket.get("total") or 0.0
+    iva = ticket.get("iva") or 0.0
+    correcciones = []
+    problemas = []
+    testigos = [w for w in (testigos or []) if w and w > 0]
+    descuento_reparado = False
+    total_reparado = False
+    estilo = None
+
+    def _identidad(d, t):
+        return subtotal - d - t
+
+    if subtotal <= 0 or total <= 0:
+        return ({
+            "ok": None,
+            "diferencia": None,
+            "estilo": None,
+            "descuento_reparado": False,
+            "total_reparado": False,
+            "testigos_total": testigos,
+            "problemas": ["totales incompletos: no se pudo validar "
+                          "subtotal − descuento = total"],
+        }, [])
+
+    # 1. ¿La identidad ya cuadra con algún estilo?
+    if abs(_identidad(descuento, total)) <= 1.00:
+        estilo = "real"
+    elif abs((subtotal + iva) - total) <= 1.00:
+        estilo = "demo"
+    else:
+        # 2. Reparar el descuento: probar los candidatos sobre los
+        # dígitos leídos. Gana el de menor diferencia contra el total
+        # leído o un testigo de Pagos. El valor leído también compite:
+        # si ya cuadra con un testigo, el error está en el total, no
+        # en el descuento; en empate gana el valor leído (no reparar).
+        refs = [total] + testigos
+
+        def _mejor_ref(d):
+            return min((abs(_identidad(d, r)), r) for r in refs)
+
+        mejor = None  # (puntaje, valor, ref)
+        if descuento_crudo:
+            digitos = re.sub(r'[^0-9]', '', descuento_crudo)
+            for cand in _candidatos_descuento(digitos):
+                puntaje, ref = _mejor_ref(cand)
+                if mejor is None or puntaje < mejor[0] - 1e-9:
+                    mejor = (puntaje, cand, ref)
+        puntaje_orig, ref_orig = _mejor_ref(descuento)
+        if mejor is None or puntaje_orig <= mejor[0] + 1e-9:
+            mejor = (puntaje_orig, descuento, ref_orig)
+        if mejor[0] <= 1.00 and mejor[1] != descuento:
+            nuevo = mejor[1]
+            ref = mejor[2]
+            if ref == total:
+                donde = "cuadra con subtotal − total leído"
+            else:
+                donde = f"cuadra con el testigo de Pagos {ref}"
+            correcciones.append({
+                "campo": "descuento",
+                "leido": descuento,
+                "valor": nuevo,
+                "motivo": ("punto decimal perdido en la lectura; "
+                           f"{nuevo} {donde}"),
+            })
+            descuento = nuevo
+            descuento_reparado = True
+            ticket["descuento"] = descuento
+        # 3. Reparar el total con un testigo de Pagos.
+        if abs(_identidad(descuento, total)) > 1.00 and testigos:
+            mejor_t = min(testigos,
+                          key=lambda w: abs(_identidad(descuento, w)))
+            if abs(_identidad(descuento, mejor_t)) <= 1.00:
+                correcciones.append({
+                    "campo": "total",
+                    "leido": total,
+                    "valor": mejor_t,
+                    "motivo": ("no cuadraba con subtotal − descuento; "
+                               f"testigo del bloque de Pagos: {mejor_t}"),
+                })
+                total = mejor_t
+                total_reparado = True
+                ticket["total"] = total
+        # 4. ¿Cuadra ya?
+        if abs(_identidad(descuento, total)) <= 1.00:
+            estilo = "real"
+        elif abs((subtotal + iva) - total) <= 1.00:
+            estilo = "demo"
+
+    if estilo == "real":
+        diferencia = round(_identidad(descuento, total), 2)
+    elif estilo == "demo":
+        diferencia = round((subtotal + iva) - total, 2)
+    else:
+        diferencia = round(_identidad(descuento, total), 2)
+        problemas.append(
+            "subtotal − descuento − total = "
+            f"{diferencia} (tolerancia $1.00)")
+        if descuento > subtotal:
+            problemas.append(
+                f"descuento {descuento} mayor que el subtotal "
+                f"{subtotal}; se conserva el valor leído")
+
+    return ({
+        "ok": estilo is not None,
+        "diferencia": diferencia,
+        "estilo": estilo,
+        "descuento_reparado": descuento_reparado,
+        "total_reparado": total_reparado,
+        "testigos_total": testigos,
+        "problemas": problemas,
+    }, correcciones)
+
+
 def procesar_ticket(texto_ocr, lineas=None):
     """Extrae los datos estructurados de un ticket a partir del texto OCR.
 
@@ -506,6 +742,8 @@ def procesar_ticket(texto_ocr, lineas=None):
     subtotal_leido = False  # la línea de subtotal trajo un número válido
     peso_pendiente = None   # peso (kg) de la línea "X kg @ Y /kg" anterior
     peso_contexto = False   # se vio una línea de peso sin peso legible
+    descuento_crudo = None  # texto crudo de la línea Descuento (C5)
+    testigos_pagos = []     # importes del bloque Pagos (C5)
 
     # Confianza media por línea (solo en /ocr-parse, donde cada línea
     # trae sus palabras de Document AI). La clave es la línea
@@ -569,6 +807,7 @@ def procesar_ticket(texto_ocr, lineas=None):
             valor = _num_total(m.group(1))
             if valor is not None:
                 ticket["descuento"] = valor
+                descuento_crudo = m.group(1)
             continue
         m = TOTAL_RE.match(linea)
         if m:
@@ -582,12 +821,28 @@ def procesar_ticket(texto_ocr, lineas=None):
             if valor is not None:
                 ticket["iva"] = valor
             continue
-        if "CUPON" in linea.upper() and "DESCUENTO" in linea.upper():
+        # Testigo del total en el bloque de Pagos (C5).
+        m = PAGOS_RE.match(linea)
+        if m:
+            valor = _num_seguro(m.group(2))
+            if valor is not None:
+                testigos_pagos.append(valor)
+        # Cupón de descuento. La puerta es tolerante al OCR: basta con
+        # que la línea traiga "DESCUENTO" y un importe negativo
+        # (número + "-" al final, p. ej. "102.30 - A"). Document AI
+        # puede leer mal la palabra CUPON ("CURE DE DESCUENTO") o
+        # perder el "DE" ("CUPON DESCUENTO 102 30 - A"), y exigir la
+        # palabra exacta dejaría fuera cupones reales. El patrón de
+        # importe con "-" no traga artículos reales: ninguno trae
+        # "DESCUENTO" ni termina en número + "-". La línea de Descuento
+        # del encabezado ya se consumió antes (DESCUENTO_RE).
+        if "DESCUENTO" in linea.upper():
             m = CUPON_RE.search(linea)
             if m:
                 importe = _num(f"{m.group(1)}.{m.group(2)}")
             else:
-                m2 = re.search(r'(\d+)[.,\s]+(\d{2})', linea)
+                m2 = re.search(r'(\d+)[.,\s]+(\d{2})\s*-\s*[A-Z]?\s*$',
+                               linea)
                 importe = (_num(f"{m2.group(1)}.{m2.group(2)}")
                            if m2 else 0.0)
             if importe:
@@ -600,24 +855,30 @@ def procesar_ticket(texto_ocr, lineas=None):
         if m:
             peso_pendiente = _num_seguro(m.group(1))
             continue
-        if '/kg' in linea.lower():
+        if re.search(r'/\s*kg', linea.lower()):
             peso_contexto = True
             continue
         articulo = None
         m = LINEA_ARTICULO.match(linea)
         if m:
-            codigo, _letras, descripcion, importe_s, _resto = m.groups()
-            descripcion, cantidad = _separar_cantidad(descripcion)
-            articulo = (codigo, descripcion, cantidad, _num(importe_s))
+            codigo, descripcion, importe_s, _resto = m.groups()
+            descripcion, cantidad, dudosa = _separar_cantidad(descripcion)
+            articulo = (codigo, descripcion, cantidad, _num(importe_s),
+                        dudosa)
         elif en_articulos and _tiene_codigo_cerca(linea):
             m = LINEA_ARTICULO_SIN_CODIGO.match(linea)
             if m and re.search(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]',
                                m.group(1)):
                 descripcion, importe_s, _resto = m.groups()
-                descripcion, cantidad = _separar_cantidad(descripcion)
-                articulo = ("", descripcion, cantidad, _num(importe_s))
+                descripcion, cantidad, dudosa = _separar_cantidad(
+                    descripcion)
+                articulo = ("", descripcion, cantidad, _num(importe_s),
+                            dudosa)
         if articulo:
-            codigo, descripcion, cantidad, importe = articulo
+            codigo, descripcion, cantidad, importe, dudosa = articulo
+            # Pesable: cantidad = peso en kg (de la línea "X kg @ Y / kg"
+            # o del EAN si esa línea no trajo número). El número tras @
+            # NO se usa: es el importe, no $/kg (ver docstring).
             if peso_esta is not None:
                 cantidad = peso_esta
             elif contexto_esta:
@@ -625,7 +886,7 @@ def procesar_ticket(texto_ocr, lineas=None):
                 if peso:
                     cantidad = peso
             _agregar_articulo(ticket, codigo, descripcion, cantidad, importe,
-                              confianza_por_linea.get(linea))
+                              confianza_por_linea.get(linea), dudosa)
             continue
 
     # Respaldo del folio solo si no apareció ninguna línea TICKET:.
@@ -643,22 +904,120 @@ def procesar_ticket(texto_ocr, lineas=None):
     if ticket["subtotal"] == 0.0 and ticket["articulos"]:
         ticket["subtotal"] = round(
             sum(a["importe"] for a in ticket["articulos"]), 2)
+    # Validación cruzada de totales (C5): repara el punto decimal
+    # perdido del descuento y el total contra los testigos de Pagos,
+    # siempre con marca en "correcciones"; nunca en silencio.
+    validacion, correcciones = _validar_totales(
+        ticket, descuento_crudo, testigos_pagos)
+    ticket["validacion_cruzada"] = validacion
+    ticket["correcciones"] = correcciones
     # Campos de cuadre (paso 2): se calculan aquí, en el backend, nunca
     # en el frontend. diferencia_vs_subtotal es null si el ticket no
     # trajo una línea de subtotal válida.
+    # Cuadre adaptativo (C2): en unos tickets el subtotal impreso es
+    # NETO de cupones (T2: líneas 3,102.71 − cupones 398.96 = subtotal
+    # 2,703.75 exacto) y en otros es BRUTO (referencia 10/11/2026: la
+    # diferencia bruta −1336.19 es el PHILIPS RECORTADOR que el OCR no
+    # leyó; restar los cupones la empeoraría a −1431.16). Los dos
+    # tickets discrepan de verdad sobre el formato, así que se calculan
+    # ambas diferencias y se usa la de menor valor absoluto (con empate
+    # gana la neta); cuadre_base dice cuál se usó. Limitación: si el
+    # error real de lectura supera el total de cupones en un ticket
+    # bruto, la heurística puede elegir la base equivocada.
     ticket["articulos_leidos"] = len(ticket["articulos"])
     ticket["suma_articulos"] = round(
         sum(a["importe"] for a in ticket["articulos"]), 2)
+    total_cupones = round(
+        sum(-d["importe"] for d in ticket["descuentos"]), 2)
     if subtotal_leido:
-        ticket["diferencia_vs_subtotal"] = round(
+        diferencia_bruta = round(
             ticket["suma_articulos"] - ticket["subtotal"], 2)
+        diferencia_neta = round(diferencia_bruta - total_cupones, 2)
+        ticket["diferencia_bruta"] = diferencia_bruta
+        ticket["diferencia_neta_cupones"] = diferencia_neta
+        if not ticket["descuentos"]:
+            ticket["cuadre_base"] = "sin_cupones"
+            ticket["diferencia_vs_subtotal"] = diferencia_bruta
+        elif abs(diferencia_neta) <= abs(diferencia_bruta):
+            ticket["cuadre_base"] = "neta_cupones"
+            ticket["diferencia_vs_subtotal"] = diferencia_neta
+        else:
+            ticket["cuadre_base"] = "bruta"
+            ticket["diferencia_vs_subtotal"] = diferencia_bruta
     else:
         ticket["diferencia_vs_subtotal"] = None
+        ticket["diferencia_bruta"] = None
+        ticket["diferencia_neta_cupones"] = None
+        ticket["cuadre_base"] = None
     ticket["cuadra"] = bool(
         ticket["articulos_impresos"] is not None
         and ticket["articulos_leidos"] == ticket["articulos_impresos"]
         and ticket["diferencia_vs_subtotal"] is not None
         and abs(ticket["diferencia_vs_subtotal"]) <= 0.01)
+    # Plausibilidad por artículo (C6): un importe mayor que el subtotal
+    # es imposible (T5: JUEGO DE CAMA MAT $11,185.65 > subtotal
+    # $2,512.42) y se marca revisar aunque su confianza sea alta
+    # (0.8918) y aunque cantidad=1 haga inútil el chequeo importe ==
+    # cantidad x precio_unitario (precio_unitario se calcula COMO
+    # importe / cantidad). Si el cuadre falla y hay UN solo artículo
+    # así, se ofrece como SUGERENCIA (nunca como corrección aplicada)
+    # el valor importe − diferencia: el que haría cuadrar el ticket si
+    # ese artículo fuera el único mal leído (T5: 11185.65 − 10000.02 =
+    # 1185.63). Con más de un sospechoso no se sugiere nada (ambiguo).
+    # La regla del historial (comparar con el precio típico del mismo
+    # código en tickets anteriores) NO se puede implementar aquí:
+    # procesar_ticket no recibe historial (construir_payload solo lo
+    # usa para membresía); queda pendiente.
+    # Plausibilidad por artículo (C6): un importe mayor que el subtotal
+    # es imposible (T5: JUEGO DE CAMA MAT $11,185.65 > subtotal
+    # $2,512.42) y se marca revisar aunque su confianza sea alta
+    # (0.8918) y aunque cantidad=1 haga inútil el chequeo importe ==
+    # cantidad x precio_unitario (precio_unitario se calcula COMO
+    # importe / cantidad). Si el cuadre falla y hay UN solo artículo
+    # así, se ofrece como SUGERENCIA (nunca como corrección aplicada)
+    # el valor importe − diferencia: el que haría cuadrar el ticket si
+    # ese artículo fuera el único mal leído (T5: 11185.65 − 10000.02 =
+    # 1185.63). Con más de un sospechoso no se sugiere nada (ambiguo).
+    # La regla del historial (comparar con el precio típico del mismo
+    # código en tickets anteriores) NO se puede implementar aquí:
+    # procesar_ticket no recibe historial (construir_payload solo lo
+    # usa para membresía); queda pendiente.
+    if ticket["subtotal"] > 0:
+        sospechosos = [a for a in ticket["articulos"]
+                       if a["importe"] > ticket["subtotal"]]
+        for a in sospechosos:
+            a["revisar"] = True
+        if (not ticket["cuadra"] and len(sospechosos) == 1
+                and ticket["diferencia_vs_subtotal"] is not None):
+            art = sospechosos[0]
+            sugerencia = round(
+                art["importe"] - ticket["diferencia_vs_subtotal"], 2)
+            if 0 < sugerencia < ticket["subtotal"]:
+                art["sugerencia_importe"] = sugerencia
+    # Estado de cuadre para la UI (PASO 4).
+    # - "cuadra": las líneas suman, el conteo coincide y la validación
+    #   cruzada no falló.
+    # - "revisar_lectura": la validación cruzada falló, o el conteo no
+    #   coincide (o no se pudo verificar: sin línea ARTICULOS), o algún
+    #   artículo está marcado revisar.
+    # - "ticket_no_cuadra_solo": encabezado consistente, sin artículos
+    #   dudosos, pero las líneas no suman. Es el caso de T1 (el ticket
+    #   impreso no suma por sí mismo, $55.00); con las confianzas de
+    #   Document AI el CORDON BLEU marcado hace que T1 caiga en
+    #   revisar_lectura con diferencia +55.50 = 55.00 impresos + 0.50
+    #   de error OCR, y al corregir ese artículo en la UI el ticket
+    #   pasa a ticket_no_cuadra_solo con $55.00 exactos.
+    validacion_ok = (ticket.get("validacion_cruzada") or {}).get("ok")
+    conteo_ok = (ticket["articulos_impresos"] is not None
+                 and ticket["articulos_leidos"]
+                 == ticket["articulos_impresos"])
+    algun_revisar = any(a.get("revisar") for a in ticket["articulos"])
+    if ticket["cuadra"] and validacion_ok is not False:
+        ticket["estado_cuadre"] = "cuadra"
+    elif validacion_ok is False or not conteo_ok or algun_revisar:
+        ticket["estado_cuadre"] = "revisar_lectura"
+    else:
+        ticket["estado_cuadre"] = "ticket_no_cuadra_solo"
     return ticket
 
 
@@ -789,6 +1148,13 @@ def construir_payload(ticket_actual, historial_tickets):
     resumen["diferencia_vs_subtotal"] = ticket_actual.get(
         "diferencia_vs_subtotal")
     resumen["cuadra"] = ticket_actual.get("cuadra", False)
+    resumen["diferencia_bruta"] = ticket_actual.get("diferencia_bruta")
+    resumen["diferencia_neta_cupones"] = ticket_actual.get(
+        "diferencia_neta_cupones")
+    resumen["cuadre_base"] = ticket_actual.get("cuadre_base")
+    resumen["estado_cuadre"] = ticket_actual.get("estado_cuadre")
+    resumen["validacion_cruzada"] = ticket_actual.get("validacion_cruzada")
+    resumen["correcciones"] = ticket_actual.get("correcciones", [])
     return {
         "resumen_ticket": resumen,
         "membresia_y_cashback": calcular_membresia(todos),
