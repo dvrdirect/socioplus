@@ -144,17 +144,61 @@ class TestC1DescripcionesYCodigos(unittest.TestCase):
         self.assertEqual(arts[0]["codigo"], "8993")
         self.assertEqual(arts[0]["importe"], 183.11)
 
-    def test_ks_pegado_no_come_descripcion(self):
-        # "1454442KS PECHUGAS" -> código 1454442, descripción sin el KS.
+    def test_ks_pegado_se_conserva_en_descripcion(self):
+        # El "KS" pegado al código YA NO se descarta: es parte de la
+        # descripción y es la marca Kirkland Signature. Antes
+        # "1454442KS PECHUGAS" quedaba en "PECHUGAS POLLO" y
+        # "6262016KS PAPEL HIGIENICO" en "PAPEL HIGIENICO".
         t1 = ticket("48816_0_k2j7")
-        self.assertEqual(len(por_descripcion(t1, "PECHUGAS POLLO")), 1)
+        self.assertEqual(len(por_descripcion(t1, "KS PECHUGAS POLLO")), 1)
         self.assertEqual(por_codigo(t1, "1454442")[0]["descripcion"],
-                         "PECHUGAS POLLO")
-        # Referencia: "6262016KS PAPEL HIGIENICO" -> "PAPEL HIGIENICO".
+                         "KS PECHUGAS POLLO")
+        # Referencia: "6262016KS PAPEL HIGIENICO" -> "KS PAPEL HIGIENICO".
         ref = ticket("ref")
-        self.assertEqual(len(por_descripcion(ref, "PAPEL HIGIENICO")), 1)
-        self.assertEqual(len(por_descripcion(ref, "TOALLITAS DESEC")), 1)
+        self.assertEqual(len(por_descripcion(ref, "KS PAPEL HIGIENICO")), 1)
+        self.assertEqual(len(por_descripcion(ref, "KS TOALLITAS DESEC")), 1)
         self.assertEqual(len(por_descripcion(ref, "BLACK BOW CALZONES")), 1)
+
+    def test_ks_es_marca_kirkland(self):
+        # La marca Kirkland se detectaba solo por la palabra "KIRKLAND",
+        # que nunca aparece en un ticket real (se imprime "KS"): por eso
+        # todos los KS quedaban en "Sin marca". Ahora "KS" es Kirkland.
+        self.assertEqual(clasificar("KS PECHUGAS POLLO")[2], "Kirkland")
+        self.assertEqual(clasificar("KS PAPEL HIGIENICO")[2], "Kirkland")
+        self.assertEqual(clasificar("KS TOMATE 8/411")[2], "Kirkland")
+        self.assertEqual(clasificar("KSCAFE DLA CASA 1K")[2], "Kirkland")
+        self.assertEqual(clasificar("KIRKLAND LECHE ENTERA 1L")[2],
+                         "Kirkland")
+        t1 = ticket("48816_0_k2j7")
+        self.assertEqual(
+            por_descripcion(t1, "KS PECHUGAS POLLO")[0]["categoria"]
+            ["marca"], "Kirkland")
+        self.assertEqual(
+            por_descripcion(t1, "KS TOMATE 8/411")[0]["categoria"]
+            ["marca"], "Kirkland")
+        # Sin KS sigue siendo "Sin marca".
+        self.assertEqual(clasificar("TILAPIA EMPANIZADA")[2], "Sin marca")
+
+    def test_letra_suelta_no_come_descripcion(self):
+        # El marcador opcional de una letra tras el código ("6262016S
+        # PAPEL...") solo se consume si va pegado al código Y seguido
+        # de espacio: es el formato <codigo>[letra] del ticket. Una
+        # descripción pegada al código queda completa, y ninguna
+        # descripción real empieza por una palabra de una sola letra
+        # (verificado en los 65 artículos reales: el test de
+        # descripciones intactas 36/39 lo cubre).
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+6262016S PAPEL HIGIENICO 449.08 A
+6262016PAPEL HIGIENICO 449.08 A
+Sub - total 898.16
+Total 898.16
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual([a["descripcion"] for a in t["articulos"]],
+                         ["PAPEL HIGIENICO", "PAPEL HIGIENICO"])
 
     def test_ks_separado_se_conserva_en_descripcion(self):
         # Con espacio tras el código, el "KS" ES parte de la descripción.
@@ -174,8 +218,42 @@ class TestC1DescripcionesYCodigos(unittest.TestCase):
                 "ARTICULOS: 12",
                 "Sub - total 3,462.64",
                 "Descuento 68.89-",
+                # 4 dígitos + importe decimal con prefijo corto: la
+                # descripción exige empezar por un carácter no-espacio,
+                # así que "IVA 1234 5.00" ya no casa (antes casaba con
+                # descripción " " e importe 5.00).
+                "IVA 1234 5.00",
+                "Neto 12643.00",
         ):
             self.assertIsNone(LINEA_ARTICULO.match(linea), linea)
+
+    def test_barrido_sin_falsos_positivos(self):
+        # PASO 4: LINEA_ARTICULO sobre TODAS las líneas de los 5
+        # tickets + la referencia (encabezado, pie, pagos, fechas, IVA,
+        # líneas de peso). Cada coincidencia debe ser un artículo real
+        # del ticket (mismo código e importe): cero falsos positivos.
+        # OJO: LINEA_ARTICULO.match se ejecuta en TODAS las líneas del
+        # bucle, no solo dentro de la sección de artículos; lo que
+        # protege al resto es que las líneas de totales/pagos/fechas ya
+        # se consumieron antes (SUBTOTAL_RE, DESCUENTO_RE, TOTAL_RE,
+        # IVA_RE, PAGOS_RE, FECHA_RE...) y que el regex exige código +
+        # descripción no vacía + importe. No se añade guarda de
+        # en_articulos: si el encabezado "ARTICULO" se pierde por
+        # ruido, los artículos se seguirían leyendo.
+        for nombre in ("48816_0_k2j7", "48823_1_hviu", "48830_2_uxiq",
+                       "48837_3_zufr", "48844_4_s9go", "ref"):
+            texto = _cargar_texto(nombre)
+            t = procesar_ticket(texto)
+            reales = {(a["codigo"], a["importe"])
+                      for a in t["articulos"]}
+            for linea in texto.splitlines():
+                m = LINEA_ARTICULO.match(linea.strip())
+                if m is None:
+                    continue
+                codigo, _, importe_s, _ = m.groups()
+                self.assertIn(
+                    (codigo, float(importe_s.replace(",", ""))),
+                    reales, (nombre, linea))
 
 
 class TestC2CuadreConCupones(unittest.TestCase):
@@ -189,29 +267,163 @@ class TestC2CuadreConCupones(unittest.TestCase):
     def test_t2_diferencia_neta_de_cupones(self):
         t = ticket("48823_1_hviu")
         self.assertEqual(t["suma_articulos"], 3202.71)
-        self.assertEqual(t.get("diferencia_bruta"), 498.96)
-        self.assertEqual(t.get("diferencia_neta_cupones"), 100.00)
+        # Regla determinista (sin heurística adaptativa): la diferencia
+        # es siempre suma − cupones − subtotal; los campos bruta/neta/
+        # cuadre_base ya no existen.
         self.assertEqual(t["diferencia_vs_subtotal"], 100.00)
-        self.assertEqual(t.get("cuadre_base"), "neta_cupones")
+        self.assertNotIn("diferencia_bruta", t)
+        self.assertNotIn("diferencia_neta_cupones", t)
+        self.assertNotIn("cuadre_base", t)
         self.assertFalse(t["cuadra"])
 
     def test_t1_sin_cupones(self):
         t = ticket("48816_0_k2j7")
         self.assertEqual(t["descuentos"], [])
         self.assertEqual(t["diferencia_vs_subtotal"], 55.50)
-        self.assertEqual(t.get("cuadre_base"), "sin_cupones")
+        self.assertNotIn("diferencia_bruta", t)
+        self.assertNotIn("cuadre_base", t)
 
-    def test_referencia_sigue_bruta(self):
-        # El ticket 10/11/2026 cuadra en BRUTO (el subtotal impreso NO es
-        # neto de cupones ahí): la diferencia sigue siendo -1336.19.
+    def test_referencia_neta_de_cupones(self):
+        # Regla determinista (C2): el subtotal impreso es NETO de
+        # cupones. La referencia trae 2 cupones (27.66 + 67.31 = 94.97)
+        # y su diferencia −1,431.16 es exactamente el PHILIPS
+        # RECORTADOR sin precio en el OCR. Evidencia del precio: NO es
+        # legible en la foto (barra negra sobre el precio; Document AI
+        # no leyó ningún token de precio en esa fila), así que 1,431.16
+        # no es una lectura sino el valor que hace consistente el
+        # ticket bajo la regla neta (con 1,336.19 los cupones quedarían
+        # sin contabilizar). Ver test-real-ticket-1/
+        # philips_precio_tapado.jpg. Lo que distingue a este ticket de
+        # T2 no es el formato de cupones (idéntico) sino que un precio
+        # es ilegible; por eso la heurística adaptativa ya no hace
+        # falta: la regla neta explica ambos tickets.
         t = ticket("ref")
         self.assertEqual([d["importe"] for d in t["descuentos"]],
                          [-27.66, -67.31])
-        self.assertEqual(t.get("diferencia_bruta"), -1336.19)
-        self.assertEqual(t.get("diferencia_neta_cupones"), -1431.16)
-        self.assertEqual(t["diferencia_vs_subtotal"], -1336.19)
-        self.assertEqual(t.get("cuadre_base"), "bruta")
+        self.assertEqual(t["diferencia_vs_subtotal"], -1431.16)
         self.assertFalse(t["cuadra"])
+
+    def test_cuadre_neto_con_cupones(self):
+        # Fixture 6 (paso 7): líneas 1,000 − cupón 100 = subtotal 900.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1111111 ARTICULO UNO 600.00
+2222222 ARTICULO DOS 400.00
+CUPON DE DESCUENTO 100.00 - A
+Sub - total 900.00
+Descuento 10.00-
+Total 890.00
+IVA 16.00 % 100.00
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["diferencia_vs_subtotal"], 0.00)
+        self.assertTrue(t["cuadra"])
+        self.assertEqual(t.get("estado_cuadre"), "cuadra")
+
+    def test_no_cuadra_por_coincidencia_bruta(self):
+        # Las líneas suman exactamente el subtotal (900) PERO hay un
+        # cupón de 100: en bruto cuadraría por coincidencia; en neto
+        # la diferencia es −100 y el ticket NO cuadra. Con la
+        # heurística adaptativa anterior este ticket salía cuadra=true
+        # (diferencia bruta 0).
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1111111 ARTICULO UNO 500.00
+2222222 ARTICULO DOS 400.00
+CUPON DE DESCUENTO 100.00 - A
+Sub - total 900.00
+Descuento 10.00-
+Total 890.00
+IVA 16.00 % 100.00
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["diferencia_vs_subtotal"], -100.00)
+        self.assertFalse(t["cuadra"])
+        self.assertEqual(t.get("estado_cuadre"), "ticket_no_cuadra_solo")
+
+    def test_sin_cupones_cuadra(self):
+        # Sin cupones, neto y bruto coinciden: líneas 500 = subtotal.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1111111 ARTICULO UNO 500.00
+Sub - total 500.00
+Descuento 10.00-
+Total 490.00
+IVA 16.00 % 70.00
+ARTICULOS 1
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["diferencia_vs_subtotal"], 0.00)
+        self.assertTrue(t["cuadra"])
+
+    def test_ruido_en_descuento_no_es_cupon(self):
+        # Fixture 3 (paso 7): si DESCUENTO_RE falla por ruido en la
+        # línea del encabezado, esa línea NO debe terminar en
+        # descuentos (sería doble conteo: una vez como descuento del
+        # encabezado y otra como cupón).
+        base = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+2345678 QUESO OAXACA 1KG 213.80
+Sub - total 313.80
+{linea}
+Total 253.05
+IVA 16.00 % 43.28
+ARTICULOS 2
+"""
+        for linea in ("Descuento: 60.75-", "Descuento 60.75 -",
+                      "Descuenfo 60.75-", "Descuento 60075-",
+                      "Descuento: 60.75- A"):
+            t = procesar_ticket(base.format(linea=linea))
+            self.assertEqual(t["descuentos"], [], linea)
+
+    def test_ruido_en_descuento_dos_puntos_se_lee(self):
+        # "Descuento: 60.75-": el ":" no debe perder el descuento del
+        # encabezado (antes DESCUENTO_RE no casaba y el valor se perdía).
+        base = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+2345678 QUESO OAXACA 1KG 213.80
+Sub - total 313.80
+Descuento: 60.75-
+Total 253.05
+IVA 16.00 % 43.28
+ARTICULOS 2
+"""
+        t = procesar_ticket(base)
+        self.assertEqual(t["descuentos"], [])
+        self.assertEqual(t["descuento"], 60.75)
+        self.assertTrue((t.get("validacion_cruzada") or {}).get("ok"))
+        self.assertEqual(t.get("correcciones"), [])
+
+    def test_cupones_duplicados_no_se_deduplican(self):
+        # Dos cupones idénticos se cuentan por separado (como los dos
+        # de 102.30 de T2): la lista no se deduplica por valor.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1111111 ARTICULO UNO 200.00
+2222222 ARTICULO DOS 100.00
+CUPON DE DESCUENTO 50.00 - A
+CUPON DE DESCUENTO 50.00 - A
+Sub - total 200.00
+Descuento 10.00-
+Total 190.00
+IVA 16.00 % 30.00
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual([d["importe"] for d in t["descuentos"]],
+                         [-50.00, -50.00])
+        self.assertEqual(t["diferencia_vs_subtotal"], 0.00)
+        self.assertTrue(t["cuadra"])
 
 
 class TestC5ValidacionCruzada(unittest.TestCase):
@@ -269,6 +481,209 @@ ARTICULOS 1
         self.assertFalse(v.get("ok"))
         self.assertEqual(t.get("correcciones"), [])
         self.assertEqual(t.get("estado_cuadre"), "revisar_lectura")
+
+    def test_reparacion_exige_identidad_casi_exacta(self):
+        # La reparación solo se acepta si deja la identidad en ≤ $0.05
+        # (antes ≤ $1.00): un descuento leído 60.75 en un ticket cuya
+        # identidad está descuadrada por 60.75 NO se "repara" a 0.75
+        # solo por acercar la identidad a $0.75. Demostrado con
+        # sondeo antes del arreglo (con $1.00 se reparaba a 0.75).
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+2345678 QUESO OAXACA 1KG 213.80
+Sub - total 313.80
+Descuento 60.75-
+Total 313.80
+IVA 16.00 % 43.28
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["descuento"], 60.75)
+        self.assertEqual(t.get("correcciones"), [])
+        self.assertFalse((t.get("validacion_cruzada") or {}).get("ok"))
+        self.assertEqual(t.get("estado_cuadre"), "revisar_lectura")
+
+    def test_pago_dividido_total_legible(self):
+        # Fixture 1 (paso 7): vale + débito con total legible; la suma
+        # de Pagos (100.00 + 153.05 = 253.05) es testigo del total.
+        # T1 es la versión real (400.00 + 2,993.75 = 3,393.75).
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+2345678 QUESO OAXACA 1KG 213.80
+Sub - total 313.80
+Descuento 60.75-
+Total 253.05
+Pagos :
+VALE ELECTRONICO 100.00
+DEBITO 153.05
+IVA 16.00 % 43.28
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        v = t.get("validacion_cruzada") or {}
+        self.assertTrue(v.get("ok"))
+        self.assertEqual(v.get("testigos_total"), [100.00, 153.05, 253.05])
+        self.assertEqual(t.get("correcciones"), [])
+
+    def test_pago_dividido_total_mal_leido_se_repara_con_la_suma(self):
+        # Fixture 2 (paso 7): el total se leyó mal (250.00 en vez de
+        # 253.05); ningún testigo individual coincide, pero la suma de
+        # Pagos (100.00 + 153.05) sí: se repara con la suma.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+2345678 QUESO OAXACA 1KG 213.80
+Sub - total 313.80
+Descuento 60.75-
+Total 250.00
+Pagos :
+VALE ELECTRONICO 100.00
+DEBITO 153.05
+IVA 16.00 % 43.28
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["total"], 253.05)
+        v = t.get("validacion_cruzada") or {}
+        self.assertTrue(v.get("ok"))
+        self.assertTrue(v.get("total_reparado"))
+        campos = {(c["campo"], c["leido"], c["valor"])
+                  for c in t.get("correcciones") or []}
+        self.assertIn(("total", 250.00, 253.05), campos)
+
+    def test_descuento_grande_legitimo_no_se_repara(self):
+        # Fixture 5 (paso 7): descuento de 350.00 sobre subtotal
+        # 1,000.00 (35%) que cuadra con el total: es legítimo y NO
+        # debe repararse (ni achicarse a 35.00 ni a 3.50).
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 1000.00
+Sub - total 1000.00
+Descuento 350.00-
+Total 650.00
+IVA 16.00 % 100.00
+ARTICULOS 1
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["descuento"], 350.00)
+        self.assertTrue((t.get("validacion_cruzada") or {}).get("ok"))
+        self.assertEqual(t.get("correcciones"), [])
+
+    def test_descuento_grande_con_total_mal_leido_solo_se_repara_el_total(self):
+        # Versión fuerte de la fixture 5: descuento grande legítimo
+        # (35%) con el total mal leído (600.00 en vez de 650.00) y
+        # testigo de Pagos: solo se repara el total; el descuento de
+        # 350.00 no se toca.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 1000.00
+Sub - total 1000.00
+Descuento 350.00-
+Total 600.00
+Pagos :
+DEBITO 650.00
+IVA 16.00 % 100.00
+ARTICULOS 1
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["descuento"], 350.00)
+        self.assertEqual(t["total"], 650.00)
+        correcciones = t.get("correcciones") or []
+        self.assertEqual([c["campo"] for c in correcciones], ["total"])
+        self.assertEqual((correcciones[0]["leido"],
+                          correcciones[0]["valor"]), (600.00, 650.00))
+
+    def test_fallback_cupones_antes_de_validar(self):
+        # El fallback "sin línea de Descuento, descuento = suma de
+        # cupones" se ejecuta ANTES de _validar_totales: si no, la
+        # validación vería descuento 0.0 y fallaría aunque el ticket
+        # sea consistente.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1111111 ARTICULO UNO 600.00
+2222222 ARTICULO DOS 400.00
+CUPON DE DESCUENTO 100.00 - A
+Sub - total 900.00
+Total 800.00
+IVA 16.00 % 100.00
+ARTICULOS 2
+"""
+        t = procesar_ticket(texto)
+        self.assertEqual(t["descuento"], 100.00)
+        self.assertTrue((t.get("validacion_cruzada") or {}).get("ok"))
+        self.assertEqual(t.get("correcciones"), [])
+
+
+class TestC5bProvisional(unittest.TestCase):
+    """C5b: con reparaciones sin confirmar, la base elegible de este
+    ticket NO se suma a los acumulados de membresía; se reporta aparte
+    como provisional. Sin correcciones ni fallo de validación, el
+    comportamiento es el de siempre."""
+
+    def test_t2_payload_provisional_sin_sumar_base(self):
+        payload = construir_payload(ticket("48823_1_hviu"), [])
+        membresia = payload["membresia_y_cashback"]
+        self.assertTrue(membresia["provisional"])
+        # Sin historial: los acumulados quedan en 0, la base de T2 no
+        # entra como definitiva...
+        self.assertEqual(membresia["compras_totales_sin_iva"], 0.0)
+        self.assertEqual(membresia["cashback_generado"], 0.0)
+        # ...y se reporta aparte como provisional.
+        self.assertEqual(membresia["base_provisional_este_ticket"], 2278.46)
+        self.assertEqual(membresia["correcciones_pendientes"],
+                         ["descuento", "total"])
+        self.assertTrue(payload["resumen_ticket"]["totales_provisionales"])
+
+    def test_t2_con_historial_solo_suma_el_historial(self):
+        payload = construir_payload(ticket("48823_1_hviu"),
+                                    [ticket("48830_2_uxiq")])
+        membresia = payload["membresia_y_cashback"]
+        self.assertTrue(membresia["provisional"])
+        # Solo la base de T3 (2742.16 − 61.56 − 66.26 = 2614.34).
+        self.assertEqual(membresia["compras_totales_sin_iva"], 2614.34)
+        self.assertEqual(membresia["base_provisional_este_ticket"], 2278.46)
+
+    def test_t3_y_referencia_no_son_provisionales(self):
+        for nombre, base in (("48830_2_uxiq", 2614.34), ("ref", 6404.83)):
+            payload = construir_payload(ticket(nombre), [])
+            membresia = payload["membresia_y_cashback"]
+            self.assertFalse(membresia["provisional"], nombre)
+            self.assertEqual(membresia["compras_totales_sin_iva"], base,
+                             nombre)
+            self.assertNotIn("base_provisional_este_ticket", membresia,
+                             nombre)
+            self.assertFalse(
+                payload["resumen_ticket"]["totales_provisionales"], nombre)
+
+    def test_validacion_fallida_sin_reparacion_tambien_provisional(self):
+        # El ticket sintético de C5 (descuento 99999 sin reparación
+        # posible): nada se inventó, pero los totales no están
+        # validados, así que su base tampoco se suma como definitiva.
+        texto = """COSTCO
+SUCURSAL 5315 SANTA FE
+ARTICULO # DESCRIPCION PRECIO
+1234567 PAN BLANCO 1 100.00
+Sub - total 100.00
+Descuento 99999-
+Total 85.00
+IVA 16.00 % 13.79
+ARTICULOS 1
+"""
+        t = procesar_ticket(texto)
+        payload = construir_payload(t, [])
+        membresia = payload["membresia_y_cashback"]
+        self.assertTrue(membresia["provisional"])
+        self.assertEqual(membresia["compras_totales_sin_iva"], 0.0)
+        self.assertEqual(membresia["base_provisional_este_ticket"], 100.00)
+        self.assertEqual(membresia["correcciones_pendientes"], [])
 
 
 class TestC6PlausibilidadPorArticulo(unittest.TestCase):
@@ -459,7 +874,7 @@ class TestMarcadorGeneral(unittest.TestCase):
             ("48830_2_uxiq", 14, 14, 2742.16, 0.00, True),
             ("48837_3_zufr", 2, 2, 509.42, 0.00, True),
             ("48844_4_s9go", 4, 4, 12512.44, 10000.02, False),
-            ("ref", 26, 25, 5928.02, -1336.19, False),
+            ("ref", 26, 25, 5928.02, -1431.16, False),
         )
         for nombre, impresos, leidos, suma, dif, cuadra in casos:
             t = ticket(nombre)
@@ -479,7 +894,7 @@ class TestMarcadorGeneral(unittest.TestCase):
                              "PAÑOS MICROFIBRA": 428.62,
                              "TILAPIA EMPANIZADA": 377.48,
                              "52PK TERRY TOWELS": 612.75,
-                             "PECHUGAS POLLO": 397.94,
+                             "KS PECHUGAS POLLO": 397.94,
                              "MINI WONTON": 172.88,
                              "JUGO LIMON 2 / 946ML": 77.64,
                              "IDAHOAN PURE PAPA": 254.72,
@@ -494,10 +909,10 @@ class TestMarcadorGeneral(unittest.TestCase):
             "48830_2_uxiq": {"AGUACATE HASS 1.5K": 97.08,
                              "PIMIENTO COLOR 6PZ": 102.19,
                              "ATUN DOL.AG 10/140": 193.34,
-                             "TOALLITAS DESEC": 322.23,
+                             "KS TOALLITAS DESEC": 322.23,
                              "TORTILLAS MAIZ 2KG": 111.50,
                              "QUESO OAXACA 1KG": 213.80,
-                             "BARRAS 42 / 40G": 305.87,
+                             "KS BARRAS 42 / 40G": 305.87,
                              "MINI WONTON": 162.65,
                              "JUGO LIMON 2 / 946ML": 81.73,
                              "PAN CERO CEROBIMBO": 117.64,
@@ -527,7 +942,7 @@ class TestMarcadorGeneral(unittest.TestCase):
             "48816_0_k2j7": ["PRETZEL CRUJ 737G", "KSCAFE DLA CASA 1K",
                              "PAÑOS MICROFIBRA", "TILAPIA EMPANIZADA",
                              "CORDON BLEU", "52PK TERRY TOWELS",
-                             "PECHUGAS POLLO", "MINI WONTON",
+                             "KS PECHUGAS POLLO", "MINI WONTON",
                              "JUGO LIMON 2 / 946ML", "IDAHOAN PURE PAPA",
                              "KS TOMATE 8/411", "KS CALDO POLLO"],
             "48823_1_hviu": ["SABANAS FRAN IND", "CALCETAS 10PR",
@@ -535,9 +950,9 @@ class TestMarcadorGeneral(unittest.TestCase):
                              "COPPER & OAK PANTA", "COPPER & OAK PANTA",
                              "BLUSA PARA DAMA"],
             "48830_2_uxiq": ["AGUACATE HASS 1.5K", "PIMIENTO COLOR 6PZ",
-                             "ATUN DOL.AG 10/140", "TOALLITAS DESEC",
+                             "ATUN DOL.AG 10/140", "KS TOALLITAS DESEC",
                              "TORTILLAS MAIZ 2KG", "QUESO OAXACA 1KG",
-                             "BARRAS 42 / 40G", "MINI WONTON",
+                             "KS BARRAS 42 / 40G", "MINI WONTON",
                              "JUGO LIMON 2 / 946ML", "PAN CERO CEROBIMBO",
                              "MOLIDA DE WA", "CAFE BARISTA ORG",
                              "TORONJA 2.27 KG", "ENSALADA PAL"],
@@ -625,12 +1040,11 @@ class TestPaso4EstadoCuadre(unittest.TestCase):
     def test_payload_lleva_los_nuevos_campos(self):
         payload = construir_payload(ticket("48823_1_hviu"), [])
         resumen = payload["resumen_ticket"]
-        for campo in ("estado_cuadre", "validacion_cruzada", "correcciones",
-                      "diferencia_bruta", "diferencia_neta_cupones",
-                      "cuadre_base"):
+        for campo in ("estado_cuadre", "validacion_cruzada", "correcciones"):
             self.assertIn(campo, resumen, campo)
         self.assertEqual(resumen["estado_cuadre"], "revisar_lectura")
-        self.assertEqual(resumen["cuadre_base"], "neta_cupones")
+        self.assertNotIn("diferencia_bruta", resumen)
+        self.assertNotIn("cuadre_base", resumen)
         # La sugerencia por artículo viaja en la misma lista.
         art = [a for a in resumen["articulos"]
                if a["descripcion"] == "COPPER & DAK PANTA"][0]

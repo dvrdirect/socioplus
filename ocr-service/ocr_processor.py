@@ -54,11 +54,20 @@ Uso:
 Campos de cuadre (en el ticket y en resumen_ticket):
   articulos_impresos (el "ARTICULOS: N" del ticket), articulos_leidos,
   suma_articulos, diferencia_vs_subtotal (null sin subtotal válido) y
-  cuadra (true solo si conteo y suma coinciden). El cuadre es
-  adaptativo (C2): diferencia_bruta = suma − subtotal y
-  diferencia_neta_cupones = bruta − Σ|cupones|; diferencia_vs_subtotal
-  es la de menor valor absoluto y cuadre_base dice cuál se usó
-  ("bruta", "neta_cupones", "sin_cupones"). validacion_cruzada (C5)
+  cuadra (true solo si conteo y suma coinciden). El cuadre es NETO de
+  cupones (C2, regla determinista): diferencia_vs_subtotal =
+  suma_articulos − Σ|cupones| − subtotal. Costco imprime el subtotal
+  neto de los cupones de la sección de artículos: T2 lo demuestra
+  (líneas 3,102.71 − cupones 398.96 = subtotal 2,703.75 exacto) y la
+  referencia 10/11/2026 trae 2 cupones (27.66 + 67.31 = 94.97) en el
+  mismo formato. El precio del PHILIPS RECORTADOR de la referencia no
+  es legible en la foto (barra negra sobre el precio; Document AI no
+  leyó ningún token de precio en esa fila), así que su valor 1,431.16
+  es el que hace consistente el ticket bajo esta regla (no una
+  lectura): con 1,336.19 los cupones quedarían sin contabilizar. Antes
+  el cuadre era adaptativo (menor |diferencia| entre bruta y neta);
+  se eliminó porque un ticket podía cuadrar por coincidencia entre
+  ambas bases. validacion_cruzada (C5)
   comprueba subtotal − descuento = total (o subtotal + IVA = total en
   demo) y correcciones registra las reparaciones aceptadas (descuento
   con punto perdido, total por testigo de Pagos). estado_cuadre (PASO
@@ -136,7 +145,15 @@ REGLAS_CATEGORIA = [
 ]
 
 MARCAS_CONOCIDAS = (
-    "KIRKLAND", "SAMSUNG", "LG", "APPLE", "SONY", "HP", "LENOVO", "JBL",
+    # "KS" es Kirkland Signature tal como se imprime en los tickets
+    # ("1454442KS PECHUGAS", "KS TOMATE", "KSCAFE"): la palabra
+    # "KIRKLAND" nunca aparece en un ticket real, así que sin "KS" la
+    # marca Kirkland no se detectaba nunca. Va justo después de
+    # "KIRKLAND" para que esta gane si aparecen las dos. El match es
+    # por substring (como el resto de marcas): "KS" casa en "KS ..."
+    # y en "KSCAFE ..."; no hay otra palabra con "KS" en las
+    # descripciones reales vistas.
+    "KIRKLAND", "KS", "SAMSUNG", "LG", "APPLE", "SONY", "HP", "LENOVO", "JBL",
     "LALA", "BIMBO", "ARIEL", "CLORALEN", "COLGATE", "NESTLE", "COCA-COLA",
     "MARINELA", "GAMESA", "LA COSTEÑA",
 )
@@ -154,7 +171,7 @@ def clasificar(descripcion):
     for m in MARCAS_CONOCIDAS:
         if m in texto:
             marca = m.capitalize() if m != "LG" else "LG"
-            if m == "KIRKLAND":
+            if m in ("KIRKLAND", "KS"):
                 marca = "Kirkland"
             break
     return departamento, categoria, marca
@@ -258,7 +275,7 @@ TICKET_FALLBACK_RE = re.compile(
 # Totales: "Sub-total" (con guion, y "Sub-tfotal" por ruido OCR),
 # "Descuento 163.11-", "Total 7,101.10", "IVA 16.00% 696.27".
 SUBTOTAL_RE = re.compile(r'^SUB[\s\-]*T\w?OTAL\s+(.+)$', re.IGNORECASE)
-DESCUENTO_RE = re.compile(r'^DESCUENTO\s+(.+)$', re.IGNORECASE)
+DESCUENTO_RE = re.compile(r'^DESCUENTO\s*:?\s*(.+)$', re.IGNORECASE)
 TOTAL_RE = re.compile(r'^TOTAL\s+([\d][\d.,\s]*)$', re.IGNORECASE)
 IVA_RE = re.compile(r'^IVA\s+(?:[\d.,]+\s*[x%]\s+)?([\d][\d.,]*)',
                     re.IGNORECASE)
@@ -283,20 +300,29 @@ ARTICULOS_IMPRESOS_RE = re.compile(r'ARTICULOS\s*:?\s*(\d{1,3})',
                                     re.IGNORECASE)
 # Artículo real: hasta 5 caracteres de basura al inicio (ruido OCR),
 # código de 4-13 dígitos (hay códigos de 4 dígitos, p. ej. "8993 KS
-# TOMATE") + un marcador opcional pegado al código, descripción, hasta
-# 2 caracteres de basura pegados al importe ("!21.72", "$36.56"),
-# importe y basura al final sin dígitos ("A", "A DN", "A >: fi", "a 1").
+# TOMATE") + un marcador opcional de UNA letra pegado al código y
+# seguido de espacio ("6262016S PAPEL HIGIENICO": el formato real es
+# <codigo>[letra] <DESCRIPCION>), descripción, hasta 2 caracteres de
+# basura pegados al importe ("!21.72", "$36.56"), importe y basura al
+# final sin dígitos ("A", "A DN", "A >: fi", "a 1").
 # Sin columna de cantidad (cantidad = 1); el formato demo trae la
 # cantidad al final de la descripción y se separa.
-# El marcador opcional tras el código es SOLO "KS" (marca Kirkland
-# Signature: "1454442KS PECHUGAS", "6262016KS PAPEL HIGIENICO") cuando
-# va pegado al código y seguido de espacio, o una sola letra suelta
-# seguida de espacio ("6262016S PAPEL"). Antes el grupo
-# `([A-Za-z]{0,2})` se comía las 2 primeras letras de la descripción
-# cuando el código iba pegado a ella ("1814492PANTALON" -> "NTALON",
+# El "KS" pegado al código ("1454442KS PECHUGAS", "6262016KS PAPEL
+# HIGIENICO") YA NO se descarta: es parte de la descripción y es la
+# marca Kirkland Signature (clasificar() lo detecta como "Kirkland");
+# antes se comía con el grupo ([A-Za-z]{0,2}) junto con las 2 primeras
+# letras de la descripción ("1814492PANTALON" -> "NTALON",
 # "2683256013604MOLIDA" -> "LIDA"): las palabras crudas de Document AI
-# vienen completas, la pérdida era del regex. El grupo es no
-# capturador: LINEA_ARTICULO tiene 4 grupos (antes 5).
+# vienen completas, la pérdida era del regex.
+# La descripción exige empezar por un carácter no-espacio (\S.*?):
+# con (.+?) una línea como "IVA 1234 5.00" casaba con descripción " "
+# (un solo espacio) e importe 5.00. En el bucle esa línea la consume
+# IVA_RE antes, pero el regex no debe casar con descripciones vacías.
+# La letra suelta opcional solo se consume si va pegada al código Y
+# seguida de espacio: una descripción pegada al código ("1814492PANTA
+# LON", "2683256013604MOLIDA") queda completa, y ninguna descripción
+# real empieza por una palabra de una sola letra (verificado en los 65
+# artículos reales).
 # Respaldo para líneas sin código legible (código destrozado por el OCR:
 # letras en lugar de dígitos, p. ej. "23S131BLACK", "SIS238", "STTOIS"):
 # solo dentro de la sección de artículos y solo si cerca del inicio hay
@@ -326,7 +352,7 @@ def _tiene_codigo_cerca(linea, ancho=25):
             return True
     return False
 LINEA_ARTICULO = re.compile(
-    r'^.{0,5}?(\d{4,13})(?:[Kk][Ss]\s+|[A-Za-z](?=\s))?\s*(.+?)\s*[^A-Za-z0-9\s]{0,2}\s*'
+    r'^.{0,5}?(\d{4,13})(?:[A-Za-z](?=\s))?\s*(\S.*?)\s*[^A-Za-z0-9\s]{0,2}\s*'
     r'(\d[\d,]*\.\d{2})[^0-9]*(\d[^0-9]*)?$')
 _CANTIDAD_FINAL_RE = re.compile(r'^(.*?)\s+(\d{1,3})$')
 
@@ -595,14 +621,19 @@ def _validar_totales(ticket, descuento_crudo, testigos):
     subtotal − descuento = total; demo: subtotal + IVA = total) con
     tolerancia $1.00. Si falla, intenta reparar el descuento (punto
     decimal perdido, p. ej. 60075 → 60.75) y el total (testigo del
-    bloque de Pagos) y SOLO acepta la reparación si el resultado
-    cuadra; toda reparación queda registrada en "correcciones". Si
-    nada valida, se conservan los valores leídos (nunca se ponen en 0
-    en silencio) y la validación queda en False. Un descuento mayor
-    que el subtotal sin reparación válida también se conserva y se
-    marca. La cantidad en letra NO se usa como testigo: el OCR parte
-    las palabras de forma impredecible y las líneas de Pagos ya
-    atestiguan el total en todos los tickets probados.
+    bloque de Pagos, incluida la SUMA de pagos cuando el pago es
+    dividido) y SOLO acepta la reparación si deja la identidad en
+    ≤ $0.05 contra el total leído o un testigo: $1.00 es solo la
+    tolerancia para decidir si el ticket valida, no para reparar (con
+    $1.00 un descuento 60.75 en un ticket descuadrado se "reparaba" a
+    0.75 solo por acercar la identidad a $0.75). Toda reparación queda
+    registrada en "correcciones". Si nada valida, se conservan los
+    valores leídos (nunca se ponen en 0 en silencio) y la validación
+    queda en False. Un descuento mayor que el subtotal sin reparación
+    válida también se conserva y se marca. La cantidad en letra NO se
+    usa como testigo: el OCR parte las palabras de forma impredecible
+    y las líneas de Pagos ya atestiguan el total en todos los tickets
+    probados.
 
     Devuelve (validacion, correcciones); muta ticket["descuento"] y
     ticket["total"] cuando una reparación valida. "ok" es None cuando
@@ -660,7 +691,7 @@ def _validar_totales(ticket, descuento_crudo, testigos):
         puntaje_orig, ref_orig = _mejor_ref(descuento)
         if mejor is None or puntaje_orig <= mejor[0] + 1e-9:
             mejor = (puntaje_orig, descuento, ref_orig)
-        if mejor[0] <= 1.00 and mejor[1] != descuento:
+        if mejor[0] <= 0.05 and mejor[1] != descuento:
             nuevo = mejor[1]
             ref = mejor[2]
             if ref == total:
@@ -677,11 +708,13 @@ def _validar_totales(ticket, descuento_crudo, testigos):
             descuento = nuevo
             descuento_reparado = True
             ticket["descuento"] = descuento
-        # 3. Reparar el total con un testigo de Pagos.
+        # 3. Reparar el total con un testigo de Pagos (también la suma
+        # de pagos, cuando el pago es dividido). Solo se acepta si deja
+        # la identidad en ≤ $0.05 (ver docstring).
         if abs(_identidad(descuento, total)) > 1.00 and testigos:
             mejor_t = min(testigos,
                           key=lambda w: abs(_identidad(descuento, w)))
-            if abs(_identidad(descuento, mejor_t)) <= 1.00:
+            if abs(_identidad(descuento, mejor_t)) <= 0.05:
                 correcciones.append({
                     "campo": "total",
                     "leido": total,
@@ -834,9 +867,22 @@ def procesar_ticket(texto_ocr, lineas=None):
         # perder el "DE" ("CUPON DESCUENTO 102 30 - A"), y exigir la
         # palabra exacta dejaría fuera cupones reales. El patrón de
         # importe con "-" no traga artículos reales: ninguno trae
-        # "DESCUENTO" ni termina en número + "-". La línea de Descuento
-        # del encabezado ya se consumió antes (DESCUENTO_RE).
-        if "DESCUENTO" in linea.upper():
+        # "DESCUENTO" ni termina en número + "-".
+        # La línea de Descuento del encabezado ya se consumió antes
+        # (DESCUENTO_RE), PERO si DESCUENTO_RE falla por ruido (p. ej.
+        # "Descuento: 60.75- A") esa línea llegaría aquí y se contaría
+        # como cupón (doble conteo). Por eso la puerta exige además que
+        # aún no se haya visto el subtotal: los cupones se imprimen
+        # entre los artículos, siempre ANTES de la línea de Sub-total;
+        # la línea de Descuento del encabezado va siempre DESPUÉS.
+        # Es estructural (no depende de la palabra CUPON) y no depende
+        # del encabezado "ARTICULO": si esa línea se pierde por ruido,
+        # los cupones se seguirían capturando mientras el Sub-total se
+        # lea. Riesgo residual: si también se pierde la línea de
+        # Sub-total, una línea de Descuento ruidosa podría colarse;
+        # en ese caso el ticket queda marcado de todos modos (sin
+        # subtotal no hay cuadre).
+        if "DESCUENTO" in linea.upper() and not subtotal_visto:
             m = CUPON_RE.search(linea)
             if m:
                 importe = _num(f"{m.group(1)}.{m.group(2)}")
@@ -904,51 +950,49 @@ def procesar_ticket(texto_ocr, lineas=None):
     if ticket["subtotal"] == 0.0 and ticket["articulos"]:
         ticket["subtotal"] = round(
             sum(a["importe"] for a in ticket["articulos"]), 2)
+    # Testigo adicional (C5): la SUMA de los importes de Pagos
+    # (excluyendo cambio, que PAGOS_RE nunca captura: no es un método
+    # de pago) atestigua el total cuando el pago es dividido (vale
+    # electrónico + débito, p. ej. T1: 400.00 + 2,993.75 = 3,393.75).
+    # Solo se añade si hay más de un pago; con un solo pago la suma
+    # sería el mismo testigo duplicado.
+    testigos = list(testigos_pagos)
+    if len(testigos_pagos) > 1:
+        suma_pagos = round(sum(testigos_pagos), 2)
+        if suma_pagos > 0 and suma_pagos not in testigos:
+            testigos.append(suma_pagos)
     # Validación cruzada de totales (C5): repara el punto decimal
     # perdido del descuento y el total contra los testigos de Pagos,
     # siempre con marca en "correcciones"; nunca en silencio.
     validacion, correcciones = _validar_totales(
-        ticket, descuento_crudo, testigos_pagos)
+        ticket, descuento_crudo, testigos)
     ticket["validacion_cruzada"] = validacion
     ticket["correcciones"] = correcciones
     # Campos de cuadre (paso 2): se calculan aquí, en el backend, nunca
     # en el frontend. diferencia_vs_subtotal es null si el ticket no
     # trajo una línea de subtotal válida.
-    # Cuadre adaptativo (C2): en unos tickets el subtotal impreso es
-    # NETO de cupones (T2: líneas 3,102.71 − cupones 398.96 = subtotal
-    # 2,703.75 exacto) y en otros es BRUTO (referencia 10/11/2026: la
-    # diferencia bruta −1336.19 es el PHILIPS RECORTADOR que el OCR no
-    # leyó; restar los cupones la empeoraría a −1431.16). Los dos
-    # tickets discrepan de verdad sobre el formato, así que se calculan
-    # ambas diferencias y se usa la de menor valor absoluto (con empate
-    # gana la neta); cuadre_base dice cuál se usó. Limitación: si el
-    # error real de lectura supera el total de cupones en un ticket
-    # bruto, la heurística puede elegir la base equivocada.
+    # Cuadre NETO de cupones (C2, regla determinista): el subtotal
+    # impreso es siempre neto de los cupones de la sección de
+    # artículos, así que diferencia = suma_articulos − Σ|cupones| −
+    # subtotal. Evidencia: T2 (3,102.71 − 398.96 = 2,703.75 exacto) y
+    # la referencia 10/11/2026, que trae 2 cupones (94.97) en el mismo
+    # formato; con esta regla su diferencia −1,431.16 es exactamente el
+    # PHILIPS RECORTADOR sin precio en el OCR (precio no legible en la
+    # foto: barra negra; ver test_referencia_neta_de_cupones). La
+    # heurística adaptativa anterior (menor |diferencia| entre bruta y
+    # neta) se eliminó: un ticket podía cuadrar por coincidencia entre
+    # ambas bases (líneas = subtotal con cupones presentes).
     ticket["articulos_leidos"] = len(ticket["articulos"])
     ticket["suma_articulos"] = round(
         sum(a["importe"] for a in ticket["articulos"]), 2)
     total_cupones = round(
         sum(-d["importe"] for d in ticket["descuentos"]), 2)
     if subtotal_leido:
-        diferencia_bruta = round(
-            ticket["suma_articulos"] - ticket["subtotal"], 2)
-        diferencia_neta = round(diferencia_bruta - total_cupones, 2)
-        ticket["diferencia_bruta"] = diferencia_bruta
-        ticket["diferencia_neta_cupones"] = diferencia_neta
-        if not ticket["descuentos"]:
-            ticket["cuadre_base"] = "sin_cupones"
-            ticket["diferencia_vs_subtotal"] = diferencia_bruta
-        elif abs(diferencia_neta) <= abs(diferencia_bruta):
-            ticket["cuadre_base"] = "neta_cupones"
-            ticket["diferencia_vs_subtotal"] = diferencia_neta
-        else:
-            ticket["cuadre_base"] = "bruta"
-            ticket["diferencia_vs_subtotal"] = diferencia_bruta
+        ticket["diferencia_vs_subtotal"] = round(
+            ticket["suma_articulos"] - total_cupones
+            - ticket["subtotal"], 2)
     else:
         ticket["diferencia_vs_subtotal"] = None
-        ticket["diferencia_bruta"] = None
-        ticket["diferencia_neta_cupones"] = None
-        ticket["cuadre_base"] = None
     ticket["cuadra"] = bool(
         ticket["articulos_impresos"] is not None
         and ticket["articulos_leidos"] == ticket["articulos_impresos"]
@@ -1133,7 +1177,24 @@ def construir_jerarquia(tickets):
 
 
 def construir_payload(ticket_actual, historial_tickets):
-    """Payload JSON completo que consume el dashboard de React."""
+    """Payload JSON completo que consume el dashboard de React.
+
+    Provisional (C5b): si el ticket trae reparaciones de totales sin
+    confirmar (campo "correcciones", C5) o su validación cruzada falló,
+    su base elegible NO se suma a los acumulados de membresía: la
+    membresía se calcula solo con el historial y la base de este
+    ticket se reporta aparte en "base_provisional_este_ticket" con
+    "provisional": True. La pantalla de revisión es la que confirma
+    los totales editados; hasta entonces el cashback mostrado no debe
+    contar valores reparados como definitivos. Sin correcciones ni
+    fallo de validación, el comportamiento es el de siempre y
+    "provisional" es False. El árbol de gastos por categoría no se
+    toca: suma importes de artículos, no totales del encabezado, así
+    que las reparaciones de C5 no lo afectan.
+    """
+    correcciones = ticket_actual.get("correcciones") or []
+    validacion = ticket_actual.get("validacion_cruzada") or {}
+    provisional = bool(correcciones) or validacion.get("ok") is False
     todos = historial_tickets + [ticket_actual]
     resumen = {k: ticket_actual[k] for k in
                ("fecha", "ticket_id", "subtotal", "iva", "total")}
@@ -1148,16 +1209,26 @@ def construir_payload(ticket_actual, historial_tickets):
     resumen["diferencia_vs_subtotal"] = ticket_actual.get(
         "diferencia_vs_subtotal")
     resumen["cuadra"] = ticket_actual.get("cuadra", False)
-    resumen["diferencia_bruta"] = ticket_actual.get("diferencia_bruta")
-    resumen["diferencia_neta_cupones"] = ticket_actual.get(
-        "diferencia_neta_cupones")
-    resumen["cuadre_base"] = ticket_actual.get("cuadre_base")
     resumen["estado_cuadre"] = ticket_actual.get("estado_cuadre")
     resumen["validacion_cruzada"] = ticket_actual.get("validacion_cruzada")
     resumen["correcciones"] = ticket_actual.get("correcciones", [])
+    # Totales sin confirmar (C5b): la UI debe mostrarlos como tales.
+    resumen["totales_provisionales"] = provisional
+    if provisional:
+        # La base de este ticket no entra en los acumulados hasta que
+        # el usuario confirme los totales en la revisión.
+        membresia = calcular_membresia(list(historial_tickets))
+        membresia["provisional"] = True
+        membresia["base_provisional_este_ticket"] = (
+            _base_elegible_ticket(ticket_actual))
+        membresia["correcciones_pendientes"] = [
+            c.get("campo") for c in correcciones]
+    else:
+        membresia = calcular_membresia(todos)
+        membresia["provisional"] = False
     return {
         "resumen_ticket": resumen,
-        "membresia_y_cashback": calcular_membresia(todos),
+        "membresia_y_cashback": membresia,
         "gastos_por_categoria_jerarquica": construir_jerarquia(todos),
     }
 
