@@ -15,6 +15,19 @@ const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 // 8000; la location /ocr-parse-canary en nginx aún no existe).
 const OCR_SERVICE_URL = import.meta.env.VITE_OCR_SERVICE_URL || '';
 const OCR_PARSE_PATH = import.meta.env.VITE_OCR_PARSE_PATH || '/ocr-parse';
+const IS_CANARY_BUILD = OCR_PARSE_PATH !== '/ocr-parse';
+
+// Token compartido del canary (solo en el build de pruebas): lo guarda
+// quien prueba, en sessionStorage, y nunca va en el código ni en el
+// build. nginx lo verifica en /ocr-parse-canary y responde 403 si
+// falta o no coincide. El build normal no lo usa.
+function getCanaryToken() {
+  try {
+    return sessionStorage.getItem('canaryToken') || '';
+  } catch {
+    return '';
+  }
+}
 
 // Vía 1 (la más exacta): XML del CFDI — se lee directo, sin OCR, y
 // desemboca en la misma pantalla de revisión que la foto.
@@ -48,20 +61,30 @@ function isoToDDMMYYYY(value) {
 // backend se rinde a los 60 s con 504, y el AbortController de 90 s
 // cubre el caso en que la red se queda colgada. El que llama muestra
 // "Estamos tardando más de lo normal, intenta de nuevo" y conserva
-// la foto para reintentarlo con la misma.
+// la foto para reintentarlo con la misma. En el build de pruebas, el
+// token del canary viaja en X-Canary-Token; un 403 es
+// { error: 'forbidden' } (token ausente o inválido).
 async function ocrParse(file) {
   try {
     const form = new FormData();
     form.append('file', file);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 90000);
+    const headers = {};
+    const canaryToken = getCanaryToken();
+    if (canaryToken) headers['X-Canary-Token'] = canaryToken;
     const res = await fetch(`${OCR_SERVICE_URL}${OCR_PARSE_PATH}`, {
       method: 'POST',
+      headers,
       body: form,
       signal: ctrl.signal
     });
     clearTimeout(timer);
-    if (!res.ok) return res.status === 504 ? { error: 'timeout' } : null;
+    if (!res.ok) {
+      if (res.status === 504) return { error: 'timeout' };
+      if (res.status === 403) return { error: 'forbidden' };
+      return null;
+    }
     return await res.json();
   } catch (err) {
     if (err && err.name === 'AbortError') return { error: 'timeout' };
@@ -220,6 +243,10 @@ export default function Tickets() {
   const [summary, setSummary] = useState(null); // acumulado de /tickets/summary
   const [error, setError] = useState(null); // { text, actions: 'foto' | null }
   const [dragging, setDragging] = useState(false);
+  // Token del canary (solo build de pruebas): se guarda en
+  // sessionStorage al pulsar Guardar; nunca va en el código.
+  const [canaryToken, setCanaryToken] = useState(() => getCanaryToken());
+  const [canaryTokenSaved, setCanaryTokenSaved] = useState(false);
   const photoInput = useRef(null);
   const cameraInput = useRef(null);
   const xmlInput = useRef(null);
@@ -313,6 +340,19 @@ export default function Tickets() {
           });
           return;
         }
+        if (data && data.error === 'forbidden') {
+          // Build de pruebas sin token del canary (o token inválido):
+          // el token se guarda arriba y la foto se conserva en
+          // lastFileRef para reintentarlo con la misma.
+          setStep(0);
+          setStatus('');
+          setError({
+            text: 'Este build de pruebas necesita el token del canary. Guárdalo arriba e intenta de nuevo con la misma foto.',
+            actions: 'foto',
+            retry: true
+          });
+          return;
+        }
         if (!data || !data.ticket) {
           throw new Error('ocr-sin-respuesta');
         }
@@ -387,6 +427,42 @@ export default function Tickets() {
           Factura XML (CFDI)
         </button>
       </div>
+
+      {IS_CANARY_BUILD && !review && (
+        <div className="card" style={{ marginBottom: '12px' }}>
+          <label htmlFor="canary-token">Token del canary</label>
+          <p className="muted">
+            Build de pruebas: sin este token el servicio responde 403.
+          </p>
+          <p>
+            <input
+              id="canary-token"
+              type="password"
+              autoComplete="off"
+              value={canaryToken}
+              onChange={(e) => {
+                setCanaryToken(e.target.value);
+                setCanaryTokenSaved(false);
+              }}
+              placeholder="Pega el token del canary"
+            />{' '}
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem('canaryToken', canaryToken.trim());
+                } catch {
+                  // Sin sessionStorage el token solo vive en memoria.
+                }
+                setCanaryTokenSaved(true);
+              }}
+            >
+              Guardar token
+            </button>
+          </p>
+          {canaryTokenSaved && <p className="muted">Token guardado en este navegador.</p>}
+        </div>
+      )}
 
       {review ? (
         <TicketReview

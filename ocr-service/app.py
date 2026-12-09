@@ -297,12 +297,15 @@ def _documentai_document(content: bytes, mime_type: str):
         if (_api_exceptions is not None
                 and isinstance(exc, _api_exceptions.DeadlineExceeded)):
             # 504 claro, no un 503 genérico: el servicio tardó más de
-            # 60 s; el frontend muestra "intenta de nuevo" y conserva
-            # la foto para reintentarlo con la misma.
+            # DOCUMENT_AI_TIMEOUT_SECONDS; el frontend muestra
+            # "intenta de nuevo" y conserva la foto para reintentarlo
+            # con la misma. El mensaje usa la constante, no un número
+            # fijo, para que siga siendo exacto si el timeout cambia.
             raise HTTPException(
                 status_code=504,
                 detail=(
-                    "Document AI tardó demasiado (más de 60 s). "
+                    f"Document AI tardó demasiado (más de "
+                    f"{DOCUMENT_AI_TIMEOUT_SECONDS} s). "
                     "Intenta de nuevo con la misma foto."
                 ),
             )
