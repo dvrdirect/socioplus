@@ -122,8 +122,11 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 # que el frontend (AbortController a 90 s), y devuelve 504 con un
 # mensaje claro en vez de dejar que el usuario espere hasta el abort
 # genérico. Si Document AI se vuelve más lento de forma sostenida,
-# este es el número a ajustar (no el del frontend).
-DOCUMENT_AI_TIMEOUT_SECONDS = 60
+# este es el número a ajustar (no el del frontend). Se lee del entorno
+# para poder probar el 504 con un valor corto sin tocar el código
+# (DOCUMENT_AI_TIMEOUT_SECONDS=1 en una copia del contenedor).
+DOCUMENT_AI_TIMEOUT_SECONDS = int(
+    os.environ.get("DOCUMENT_AI_TIMEOUT_SECONDS", "60"))
 
 ALLOWED_MIME_TYPES = {
     "image/jpeg",
