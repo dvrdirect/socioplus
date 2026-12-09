@@ -101,6 +101,10 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [savedSummary, setSavedSummary] = useState(null);
+  // Correcciones del OCR al encabezado: el usuario las acepta (o las
+  // edita con los campos de totales) en esta pantalla. Mientras una
+  // siga sin confirmar, el ticket es provisional.
+  const [correcciones, setCorrecciones] = useState(review.correcciones || []);
 
   // --- Todo derivado del estado: se recalcula al instante en cada
   // edición, alta o baja, sin recargar la página. ---
@@ -109,16 +113,60 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
     [items]
   );
   const articulosLeidos = items.length;
-  const diferencia = useMemo(() => round2(sumaArticulos - (Number(subtotal) || 0)), [
-    sumaArticulos,
-    subtotal
-  ]);
+  // Diferencia viva: suma de artículos − cupones − subtotal (neta,
+  // como la del OCR). Sin restar cupones, T2 mostraría $498.96 en vez
+  // de los $100.00 reales.
+  const diferencia = useMemo(
+    () =>
+      round2(
+        sumaArticulos - (Number(review.descuentosTotal) || 0) - (Number(subtotal) || 0)
+      ),
+    [sumaArticulos, subtotal, review.descuentosTotal]
+  );
   const cuadra = useMemo(() => {
     if (articulosImpresos == null) {
       return articulosLeidos > 0 && Math.abs(diferencia) <= 0.01;
     }
     return articulosLeidos === articulosImpresos && Math.abs(diferencia) <= 0.01;
   }, [articulosLeidos, articulosImpresos, diferencia]);
+
+  // Estado de cuadre que se muestra: el del OCR ("cuadra" |
+  // "revisar_lectura" | "ticket_no_cuadra_solo") mientras las ediciones
+  // no lo cambien; si el usuario corrige y las líneas ya suman, pasa
+  // a "cuadra". Sin estado del OCR (XML/manual) se deriva del cuadre.
+  const estadoVisible = cuadra
+    ? 'cuadra'
+    : review.estadoCuadre || 'revisar_lectura';
+
+  // ¿La recompensa de este ticket es provisional? Misma semántica que
+  // el backend (que la recalcula al guardar y nunca confía en este
+  // cálculo): estado distinto de "cuadra", correcciones sin confirmar,
+  // validación cruzada fallida, o un artículo NO elegible en revisión.
+  const correccionesPendientes = correcciones.filter((c) => c.aceptada !== true);
+  const motivosProvisional = useMemo(() => {
+    const motivos = [];
+    if (estadoVisible === 'ticket_no_cuadra_solo') {
+      motivos.push('este ticket no suma por sí mismo');
+    } else if (estadoVisible !== 'cuadra') {
+      motivos.push('la lectura puede tener errores');
+    }
+    if (correccionesPendientes.length > 0) {
+      motivos.push('hay correcciones del OCR sin confirmar');
+    }
+    if (review.validacionCruzada && review.validacionCruzada.ok === false) {
+      motivos.push('la validación cruzada del encabezado falló');
+    }
+    if (items.some((it) => it.revisar === true && it.elegible === false)) {
+      motivos.push('un artículo no elegible está marcado para revisar');
+    }
+    return motivos;
+  }, [
+    estadoVisible,
+    correccionesPendientes.length,
+    review.validacionCruzada,
+    items
+  ]);
+  const esProvisional = motivosProvisional.length > 0;
 
   // Base elegible de ESTE ticket (regla del backend: total − IVA −
   // importes de artículos no elegibles; nunca la suma de artículos).
@@ -130,7 +178,9 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
   }, [items, total, iva]);
   const cashbackTicket = useMemo(() => round2(baseElegible * 0.02), [baseElegible]);
 
-  // Metas "después de este ticket": acumulado del resumen + este ticket.
+  // Metas "después de este ticket": acumulado del resumen + este ticket,
+  // SALVO que sea provisional: entonces no se suma nada todavía (igual
+  // que el backend en /summary) y el aviso de arriba explica por qué.
   // Sin resumen (falló la lectura), se usan las metas del payload de
   // /ocr-parse tal cual (ya incluyen este ticket).
   const goals = useMemo(() => {
@@ -141,10 +191,10 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
       return summary.metas.map((m) => {
         const requiere = Number(m.requiere_compras_sin_iva) || 0;
         const meta = Number(m.meta_reembolso) || 0;
-        const comprasDespues = acumuladoBase + baseElegible;
+        const comprasDespues = acumuladoBase + (esProvisional ? 0 : baseElegible);
         const recompensaDespues = Math.min(
           tope,
-          round2(acumuladoRecompensa + cashbackTicket)
+          round2(acumuladoRecompensa + (esProvisional ? 0 : cashbackTicket))
         );
         return {
           nombre: m.nombre,
@@ -172,7 +222,7 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
       }));
     }
     return [];
-  }, [summary, review.payloadMetas, baseElegible, cashbackTicket]);
+  }, [summary, review.payloadMetas, baseElegible, cashbackTicket, esProvisional]);
 
   // Estado vacío: el OCR respondió pero no trae nada aprovechable.
   const emptyOcr =
@@ -217,6 +267,10 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
       elegible: draft.elegible !== false,
       categoria: parseCategoryText(draft.categoriaText),
       confianza: editing.add ? null : items[editing.index].confianza ?? null,
+      // Al corregir un renglón a mano el usuario ya lo revisó: se
+      // borra la sugerencia del OCR (su decisión manda) y solo queda
+      // la marca si el importe sigue sin cuadrar con cantidad × precio.
+      sugerenciaImporte: null,
       // Al corregir un renglón, el usuario ya lo revisó: solo queda la
       // marca si el importe sigue sin cuadrar con cantidad × precio.
       revisar: Math.abs(importe - cantidad * round2(importe / cantidad)) > 0.01
@@ -237,6 +291,66 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
     setDraft(null);
   }
 
+  // Sugerencia de importe del OCR: NUNCA se aplica sola. Aceptarla pone
+  // el importe sugerido (y quita la marca de revisión); dejarla como
+  // está conserva el importe leído y la marca.
+  function acceptSuggestion(index) {
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== index || it.sugerenciaImporte == null) return it;
+        const importe = round2(it.sugerenciaImporte);
+        const cantidad = Math.max(1, Math.round(Number(it.cantidad) || 1));
+        return {
+          ...it,
+          importe,
+          precioUnitario: round2(importe / cantidad),
+          revisar: false,
+          sugerenciaImporte: null
+        };
+      })
+    );
+  }
+
+  function dismissSuggestion(index) {
+    setItems((prev) =>
+      prev.map((it, i) =>
+        i === index ? { ...it, sugerenciaImporte: null } : it
+      )
+    );
+  }
+
+  function acceptCorrection(index) {
+    setCorrecciones((prev) =>
+      prev.map((c, i) => (i === index ? { ...c, aceptada: true } : c))
+    );
+  }
+
+  // "Editar" una corrección lleva al campo que corrige: el Total al
+  // encabezado, el resto a su input de totales.
+  function editCorrection(campo) {
+    if (campo === 'total') {
+      setEditingField('total');
+      return;
+    }
+    const id =
+      campo === 'descuento'
+        ? 'review-descuento'
+        : campo === 'subtotal'
+          ? 'review-subtotal'
+          : campo === 'iva'
+            ? 'review-iva'
+            : null;
+    if (id) document.getElementById(id)?.focus();
+  }
+
+  function campoLabel(campo) {
+    if (campo === 'descuento') return 'Descuento';
+    if (campo === 'total') return 'Total';
+    if (campo === 'subtotal') return 'Subtotal';
+    if (campo === 'iva') return 'IVA';
+    return campo || 'Campo';
+  }
+
   function mappedItems() {
     return items
       .filter(
@@ -250,7 +364,13 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
           quantity: cantidad,
           unitPrice: round2(importe / cantidad),
           amount: importe,
-          elegible: it.elegible !== false
+          elegible: it.elegible !== false,
+          // La marca de revisión viaja al backend: es la que decide si
+          // el ticket se guarda provisional (nunca se confía en el flag
+          // que manda el cliente, pero el backend necesita el dato).
+          revisar: it.revisar === true,
+          sugerenciaImporte:
+            it.sugerenciaImporte != null ? round2(it.sugerenciaImporte) : undefined
         };
       });
   }
@@ -272,6 +392,21 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
         source: review.source,
         ticketId: review.ticketId || '',
         sucursal: String(sucursal || '').trim(),
+        // Campos nuevos del OCR: el backend los guarda tal cual y
+        // recalcula `provisional` desde ellos (nunca confía en el flag
+        // que manda el cliente). `diferenciaOcr` es la neta de cupones;
+        // `diferencia` es la viva (artículos − subtotal).
+        estadoCuadre: estadoVisible,
+        diferencia: round2(diferencia),
+        diferenciaOcr: review.diferenciaOcr ?? undefined,
+        correcciones: correcciones.map((c) => ({
+          campo: c.campo,
+          leido: c.leido,
+          valor: c.valor,
+          motivo: c.motivo,
+          aceptada: c.aceptada === true
+        })),
+        validacionCruzada: review.validacionCruzada || undefined,
         force: !!force
       });
       let nextSummary = null;
@@ -381,17 +516,23 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
     );
   }
 
-  const bannerText = cuadra
-    ? articulosImpresos != null
-      ? `Todo cuadra · ${articulosLeidos} de ${articulosImpresos} artículos`
-      : `Todo cuadra · ${articulosLeidos} artículo${articulosLeidos === 1 ? '' : 's'}`
-    : articulosImpresos != null
-      ? `Leímos ${articulosLeidos} de ${articulosImpresos} artículos y hay ${toMoney(
-          Math.abs(diferencia)
-        )} de diferencia. Revisa los marcados o agrega el faltante.`
-      : `Leímos ${articulosLeidos} artículo${articulosLeidos === 1 ? '' : 's'} y hay ${toMoney(
-          Math.abs(diferencia)
-        )} de diferencia. Revisa los marcados o agrega el faltante.`;
+  // Estado de cuadre en lenguaje claro, en los tres casos del OCR.
+  const bannerText =
+    estadoVisible === 'cuadra'
+      ? articulosImpresos != null
+        ? `Cuadra · ${articulosLeidos} de ${articulosImpresos} artículos`
+        : `Cuadra · ${articulosLeidos} artículo${articulosLeidos === 1 ? '' : 's'}`
+      : estadoVisible === 'ticket_no_cuadra_solo'
+        ? `Este ticket no suma por sí mismo · hay ${toMoney(
+            Math.abs(diferencia)
+          )} de diferencia. El ticket impreso no suma; revisa los artículos o los totales antes de guardar.`
+        : articulosImpresos != null
+          ? `Revisa la lectura · hay ${toMoney(
+              Math.abs(diferencia)
+            )} de diferencia. Revisa los artículos marcados o corrige los totales.`
+          : `Revisa la lectura · hay ${toMoney(
+              Math.abs(diferencia)
+            )} de diferencia. Revisa los artículos marcados o corrige los totales.`;
 
   return (
     <div className="review">
@@ -544,16 +685,75 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
         <span aria-hidden="true">{cuadra ? '✓' : '!'}</span> {bannerText}
       </div>
       <p className="muted">
-        Artículos: {toMoney(sumaArticulos)} · Subtotal: {toMoney(subtotal)}
+        Artículos: {toMoney(sumaArticulos)}
+        {(Number(review.descuentosTotal) || 0) > 0 &&
+          ` · Cupones: −${toMoney(review.descuentosTotal)}`}
+        {' · '}Subtotal: {toMoney(subtotal)}
       </p>
+
+      {/* Correcciones del OCR al encabezado, con su motivo. */}
+      {correcciones.length > 0 && (
+        <div className="card">
+          <h3>Correcciones de la lectura</h3>
+          <p className="muted">
+            El OCR corrigió estos totales porque no cuadraban con el resto
+            del ticket. Revísalos antes de guardar.
+          </p>
+          <ul className="review-correcciones">
+            {correcciones.map((c, i) => (
+              <li key={`${c.campo}-${i}`}>
+                <p>
+                  <strong>{campoLabel(c.campo)}:</strong> se leyó{' '}
+                  {c.leido != null ? toMoney(c.leido) : '—'}, se corrigió a{' '}
+                  {c.valor != null ? toMoney(c.valor) : '—'}.
+                </p>
+                {c.motivo && <p className="muted">{c.motivo}</p>}
+                {c.aceptada ? (
+                  <span className="chip chip-ok">Confirmada</span>
+                ) : (
+                  <p>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => acceptCorrection(i)}
+                    >
+                      Aceptar
+                    </button>{' '}
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={() => editCorrection(c.campo)}
+                    >
+                      Editar
+                    </button>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Tarjeta de impacto en membresía. */}
       <div className="card">
         <h3>Impacto en tu membresía</h3>
         <p>
           Con este ticket generas <strong>{toMoney(cashbackTicket)}</strong> de recompensa
-          (2% sobre {toMoney(baseElegible)} elegible).
+          (2% sobre {toMoney(baseElegible)} elegible)
+          {esProvisional ? ' (provisional)' : ''}.
         </p>
+        {esProvisional ? (
+          <Notice variant="warning">
+            <p>
+              <strong>Recompensa provisional:</strong> {motivosProvisional.join('; ')}.
+              Este ticket no se suma a tus metas hasta que lo confirmes.
+            </p>
+          </Notice>
+        ) : (
+          <p className="muted">
+            Recompensa definitiva: este ticket ya suma a tus metas.
+          </p>
+        )}
         {goals.length > 0 ? (
           goals.map((g) => (
             <div key={g.nombre} className="review-goal">
@@ -615,6 +815,32 @@ export default function TicketReview({ review, summary, onRetake, onSaved }) {
                     {needsReview && <span className="chip chip-review">Revisar</span>}
                   </span>
                 </button>
+                {it.sugerenciaImporte != null &&
+                  round2(it.sugerenciaImporte) !== round2(it.importe) && (
+                    <div className="review-sugerencia">
+                      <p>
+                        El OCR sugiere{' '}
+                        <strong>{toMoney(it.sugerenciaImporte)}</strong> en lugar
+                        de {toMoney(it.importe)}.
+                      </p>
+                      <p>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => acceptSuggestion(i)}
+                        >
+                          Aceptar sugerencia
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="btn-text"
+                          onClick={() => dismissSuggestion(i)}
+                        >
+                          Dejar como está
+                        </button>
+                      </p>
+                    </div>
+                  )}
               </li>
             );
           })}

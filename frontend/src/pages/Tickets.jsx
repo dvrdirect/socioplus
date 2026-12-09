@@ -9,7 +9,12 @@ const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE === 'true';
 // en el despliegue, nginx proxea /ocr-parse al servicio en el puerto
 // 8000, así el frontend no depende de la IP de la VM. En desarrollo se
 // puede fijar con VITE_OCR_SERVICE_URL al compilar.
+// Ruta del endpoint de lectura: por omisión '/ocr-parse'. Un build de
+// pruebas puede apuntar a '/ocr-parse-canary' con VITE_OCR_PARSE_PATH
+// sin tocar el código (PASO 4: probar el canary 8001 sin cambiar el
+// 8000; la location /ocr-parse-canary en nginx aún no existe).
 const OCR_SERVICE_URL = import.meta.env.VITE_OCR_SERVICE_URL || '';
+const OCR_PARSE_PATH = import.meta.env.VITE_OCR_PARSE_PATH || '/ocr-parse';
 
 // Vía 1 (la más exacta): XML del CFDI — se lee directo, sin OCR, y
 // desemboca en la misma pantalla de revisión que la foto.
@@ -50,7 +55,7 @@ async function ocrParse(file) {
     form.append('file', file);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 90000);
-    const res = await fetch(`${OCR_SERVICE_URL}/ocr-parse`, {
+    const res = await fetch(`${OCR_SERVICE_URL}${OCR_PARSE_PATH}`, {
       method: 'POST',
       body: form,
       signal: ctrl.signal
@@ -64,8 +69,24 @@ async function ocrParse(file) {
   }
 }
 
+// La fecha del OCR viene en formato M/D/YYYY ("12/27/2025", "4/04/2026":
+// mes primero, día a veces sin cero inicial). El resto del frontend
+// trabaja con DD/MM/YYYY (toInputDate, toISODate, formatFechaCorta),
+// así que se normaliza aquí, en la frontera. Sin esto, T2 se guardaba
+// con fecha de marzo de 2027 (mes 27) y el duplicado no podía
+// detectarse. Devuelve hoy si no se puede parsear.
+function ocrFechaToDDMMYYYY(value) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(value || '').trim());
+  if (!m) return todayDDMMYYYY();
+  const mes = Number(m[1]);
+  const dia = Number(m[2]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return todayDDMMYYYY();
+  return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${m[3]}`;
+}
+
 // Construye el estado de revisión desde la respuesta de /ocr-parse.
-function buildReviewFromOcrParse(data) {
+// Se exporta para la vista previa de pruebas (preview/) y futuros tests.
+export function buildReviewFromOcrParse(data) {
   const t = data?.ticket || {};
   const payloadMetas =
     data?.payload?.membresia_y_cashback?.metas || null;
@@ -73,13 +94,44 @@ function buildReviewFromOcrParse(data) {
     source: 'foto',
     serviceOk: true,
     sucursal: t.sucursal || '',
-    fecha: t.fecha || todayDDMMYYYY(),
+    fecha: ocrFechaToDDMMYYYY(t.fecha),
     ticketId: t.ticket_id || '',
     subtotal: round2(t.subtotal || 0),
     iva: round2(t.iva || 0),
     total: round2(t.total || 0),
     descuento: round2(t.descuento || 0),
     articulosImpresos: t.articulos_impresos ?? null,
+    // Campos nuevos del OCR (PASO 3): se pasan tal cual a la pantalla
+    // de revisión. `provisionalOcr` es solo referencia para mostrar;
+    // la decisión de provisional la toma el backend al guardar.
+    estadoCuadre: t.estado_cuadre || null,
+    diferenciaOcr:
+      t.diferencia_vs_subtotal != null ? round2(t.diferencia_vs_subtotal) : null,
+    correcciones: (t.correcciones || []).map((c) => ({
+      campo: c.campo || '',
+      leido: c.leido ?? null,
+      valor: c.valor ?? null,
+      motivo: c.motivo || '',
+      aceptada: false
+    })),
+    validacionCruzada: t.validacion_cruzada
+      ? {
+          ok: t.validacion_cruzada.ok,
+          diferencia: t.validacion_cruzada.diferencia ?? null,
+          testigosTotal: t.validacion_cruzada.testigos_total || [],
+          problemas: t.validacion_cruzada.problemas || []
+        }
+      : null,
+    provisionalOcr: data?.payload?.membresia_y_cashback?.provisional ?? null,
+    // Total de cupones (importes negativos en `descuentos`): la
+    // diferencia viva es neta de cupones, como la del OCR (T2: $100.00,
+    // no $498.96). Sin esto el banner mostraba la diferencia bruta.
+    descuentosTotal: round2(
+      (t.descuentos || []).reduce(
+        (s, d) => s + Math.abs(Number(d?.importe ?? d) || 0),
+        0
+      )
+    ),
     items: (t.articulos || []).map((a, i) => ({
       id: `ocr-${i}`,
       codigo: a.codigo || '',
@@ -96,7 +148,11 @@ function buildReviewFromOcrParse(data) {
           }
         : null,
       confianza: a.confianza ?? null,
-      revisar: a.revisar === true
+      revisar: a.revisar === true,
+      // Sugerencia del OCR sin aplicar: solo se aplica si el usuario
+      // la acepta en la revisión (TicketReview).
+      sugerenciaImporte:
+        a.sugerencia_importe != null ? round2(a.sugerencia_importe) : null
     })),
     payloadMetas
   };
@@ -124,6 +180,14 @@ function buildReviewFromXml(doc) {
     total: round2(comprobante.getAttribute('Total') || 0),
     descuento: round2(comprobante.getAttribute('Descuento') || 0),
     articulosImpresos: conceptos.length,
+    // El XML no trae estado de cuadre ni correcciones: la revisión
+    // deriva el cuadre de las líneas y el backend decide provisional.
+    estadoCuadre: null,
+    diferenciaOcr: null,
+    correcciones: [],
+    validacionCruzada: null,
+    provisionalOcr: null,
+    descuentosTotal: 0,
     items: conceptos.map((c, i) => {
       const descripcion = c.getAttribute('Descripcion') || '';
       const elegible = !NO_ELEGIBLE.some((k) =>
@@ -139,7 +203,8 @@ function buildReviewFromXml(doc) {
         elegible,
         categoria: null,
         confianza: null,
-        revisar: false
+        revisar: false,
+        sugerenciaImporte: null
       };
     }),
     payloadMetas: null

@@ -1,0 +1,527 @@
+{
+ "ticket": {
+  "fecha": "12/27/2025",
+  "ticket_id": "1462",
+  "sucursal": "Santa Fe",
+  "subtotal": 3462.64,
+  "iva": 140.79,
+  "total": 3393.75,
+  "descuento": 68.89,
+  "descuentos": [],
+  "articulos": [
+   {
+    "codigo": "850976",
+    "descripcion": "PRETZEL CRUJ 7376",
+    "cantidad": 1,
+    "precio_unitario": 142.19,
+    "importe": 142.19,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "605685",
+    "descripcion": "KSCAFE DLA CASA 1K",
+    "cantidad": 1,
+    "precio_unitario": 336.56,
+    "importe": 336.56,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "713160",
+    "descripcion": "PAÑOS MICROFIBRA",
+    "cantidad": 1,
+    "precio_unitario": 428.62,
+    "importe": 428.62,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "196672",
+    "descripcion": "TILAPIA EMPANIZADA",
+    "cantidad": 1,
+    "precio_unitario": 377.48,
+    "importe": 377.48,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Carnes y Pescados",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "693887",
+    "descripcion": "CORDON BLEU",
+    "cantidad": 1,
+    "precio_unitario": 299.99,
+    "importe": 299.99,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8415,
+    "revisar": true
+   },
+   {
+    "codigo": "986654",
+    "descripcion": "52PK TERRY TOWELS",
+    "cantidad": 1,
+    "precio_unitario": 612.75,
+    "importe": 612.75,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "1454442",
+    "descripcion": "KS PECHUGAS POLLO",
+    "cantidad": 1,
+    "precio_unitario": 397.94,
+    "importe": 397.94,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Carnes y Pescados",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "985476",
+    "descripcion": "MINI WONTON",
+    "cantidad": 1,
+    "precio_unitario": 172.88,
+    "importe": 172.88,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "580519",
+    "descripcion": "JUGO LIMON 2 / 946ML",
+    "cantidad": 1,
+    "precio_unitario": 77.64,
+    "importe": 77.64,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Bebidas",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "612145",
+    "descripcion": "IDAHOAN PURE PAPA",
+    "cantidad": 1,
+    "precio_unitario": 254.72,
+    "importe": 254.72,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "8993",
+    "descripcion": "KS TOMATE 8/411",
+    "cantidad": 1,
+    "precio_unitario": 183.11,
+    "importe": 183.11,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   },
+   {
+    "codigo": "830656",
+    "descripcion": "KS CALDO POLLO",
+    "cantidad": 1,
+    "precio_unitario": 234.26,
+    "importe": 234.26,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Carnes y Pescados",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.99,
+    "revisar": false
+   }
+  ],
+  "articulos_impresos": 12,
+  "validacion_cruzada": {
+   "ok": true,
+   "diferencia": 0.0,
+   "estilo": "real",
+   "descuento_reparado": false,
+   "total_reparado": false,
+   "testigos_total": [
+    400.0,
+    2993.75,
+    3393.75
+   ],
+   "problemas": []
+  },
+  "correcciones": [],
+  "articulos_leidos": 12,
+  "suma_articulos": 3518.14,
+  "diferencia_vs_subtotal": 55.5,
+  "cuadra": false,
+  "estado_cuadre": "revisar_lectura"
+ },
+ "payload": {
+  "resumen_ticket": {
+   "fecha": "12/27/2025",
+   "ticket_id": "1462",
+   "subtotal": 3462.64,
+   "iva": 140.79,
+   "total": 3393.75,
+   "sucursal": "Santa Fe",
+   "descuento": 68.89,
+   "descuentos": [],
+   "articulos": [
+    {
+     "codigo": "850976",
+     "descripcion": "PRETZEL CRUJ 7376",
+     "cantidad": 1,
+     "precio_unitario": 142.19,
+     "importe": 142.19,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "605685",
+     "descripcion": "KSCAFE DLA CASA 1K",
+     "cantidad": 1,
+     "precio_unitario": 336.56,
+     "importe": 336.56,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "713160",
+     "descripcion": "PAÑOS MICROFIBRA",
+     "cantidad": 1,
+     "precio_unitario": 428.62,
+     "importe": 428.62,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "196672",
+     "descripcion": "TILAPIA EMPANIZADA",
+     "cantidad": 1,
+     "precio_unitario": 377.48,
+     "importe": 377.48,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Carnes y Pescados",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "693887",
+     "descripcion": "CORDON BLEU",
+     "cantidad": 1,
+     "precio_unitario": 299.99,
+     "importe": 299.99,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8415,
+     "revisar": true
+    },
+    {
+     "codigo": "986654",
+     "descripcion": "52PK TERRY TOWELS",
+     "cantidad": 1,
+     "precio_unitario": 612.75,
+     "importe": 612.75,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "1454442",
+     "descripcion": "KS PECHUGAS POLLO",
+     "cantidad": 1,
+     "precio_unitario": 397.94,
+     "importe": 397.94,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Carnes y Pescados",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "985476",
+     "descripcion": "MINI WONTON",
+     "cantidad": 1,
+     "precio_unitario": 172.88,
+     "importe": 172.88,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "580519",
+     "descripcion": "JUGO LIMON 2 / 946ML",
+     "cantidad": 1,
+     "precio_unitario": 77.64,
+     "importe": 77.64,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Bebidas",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "612145",
+     "descripcion": "IDAHOAN PURE PAPA",
+     "cantidad": 1,
+     "precio_unitario": 254.72,
+     "importe": 254.72,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "8993",
+     "descripcion": "KS TOMATE 8/411",
+     "cantidad": 1,
+     "precio_unitario": 183.11,
+     "importe": 183.11,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    },
+    {
+     "codigo": "830656",
+     "descripcion": "KS CALDO POLLO",
+     "cantidad": 1,
+     "precio_unitario": 234.26,
+     "importe": 234.26,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Carnes y Pescados",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.99,
+     "revisar": false
+    }
+   ],
+   "articulos_impresos": 12,
+   "articulos_leidos": 12,
+   "suma_articulos": 3518.14,
+   "diferencia_vs_subtotal": 55.5,
+   "cuadra": false,
+   "estado_cuadre": "revisar_lectura",
+   "validacion_cruzada": {
+    "ok": true,
+    "diferencia": 0.0,
+    "estilo": "real",
+    "descuento_reparado": false,
+    "total_reparado": false,
+    "testigos_total": [
+     400.0,
+     2993.75,
+     3393.75
+    ],
+    "problemas": []
+   },
+   "correcciones": [],
+   "totales_provisionales": true
+  },
+  "membresia_y_cashback": {
+   "compras_totales_sin_iva": 0,
+   "cashback_generado": 0.0,
+   "remanente_para_recuperar_membresia": 600.0,
+   "progreso_reembolso_ejecutiva_porcentaje": 0.0,
+   "meta_reembolso_anual": 1200.0,
+   "costo_extra_ejecutiva": 600.0,
+   "tope_anual_recompensa": 10000.0,
+   "metas": [
+    {
+     "nombre": "cuota de ascenso",
+     "meta_reembolso": 600.0,
+     "requiere_compras_sin_iva": 30000.0,
+     "compras_acumuladas": 0,
+     "faltante_compras": 30000.0,
+     "faltante_reembolso": 600.0,
+     "progreso_porcentaje": 0.0
+    },
+    {
+     "nombre": "membresía completa",
+     "meta_reembolso": 1200.0,
+     "requiere_compras_sin_iva": 60000.0,
+     "compras_acumuladas": 0,
+     "faltante_compras": 60000.0,
+     "faltante_reembolso": 1200.0,
+     "progreso_porcentaje": 0.0
+    }
+   ],
+   "provisional": true,
+   "base_provisional_este_ticket": 3252.96,
+   "correcciones_pendientes": []
+  },
+  "gastos_por_categoria_jerarquica": [
+   {
+    "departamento": "Alimentos",
+    "total": 1525.15,
+    "categorias": [
+     {
+      "categoria": "Bebidas",
+      "total": 77.64,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 77.64
+       }
+      ]
+     },
+     {
+      "categoria": "Carnes y Pescados",
+      "total": 1009.68,
+      "marcas": [
+       {
+        "marca": "Kirkland",
+        "total": 632.2
+       },
+       {
+        "marca": "Sin marca",
+        "total": 377.48
+       }
+      ]
+     },
+     {
+      "categoria": "Frutas y Verduras",
+      "total": 437.83,
+      "marcas": [
+       {
+        "marca": "Kirkland",
+        "total": 183.11
+       },
+       {
+        "marca": "Sin marca",
+        "total": 254.72
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "departamento": "General",
+    "total": 1992.99,
+    "categorias": [
+     {
+      "categoria": "Otros",
+      "total": 1992.99,
+      "marcas": [
+       {
+        "marca": "Kirkland",
+        "total": 336.56
+       },
+       {
+        "marca": "Sin marca",
+        "total": 1656.43
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

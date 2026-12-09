@@ -1,0 +1,388 @@
+{
+ "ticket": {
+  "fecha": "12/27/2025",
+  "ticket_id": "1464",
+  "sucursal": "Santa Fe",
+  "subtotal": 2703.75,
+  "iva": 364.54,
+  "total": 2643.0,
+  "descuento": 60.75,
+  "descuentos": [
+   {
+    "descripcion": "CUPON DE DESCUENTO",
+    "importe": -112.54
+   },
+   {
+    "descripcion": "CUPON DE DESCUENTO",
+    "importe": -81.82
+   },
+   {
+    "descripcion": "CUPON DE DESCUENTO",
+    "importe": -102.3
+   },
+   {
+    "descripcion": "CUPON DE DESCUENTO",
+    "importe": -102.3
+   }
+  ],
+  "articulos": [
+   {
+    "codigo": "3942101",
+    "descripcion": "SABANAS FRAN IND",
+    "cantidad": 1,
+    "precio_unitario": 479.77,
+    "importe": 479.77,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9534,
+    "revisar": false
+   },
+   {
+    "codigo": "684564",
+    "descripcion": "CALCETAS 10PR",
+    "cantidad": 1,
+    "precio_unitario": 367.26,
+    "importe": 367.26,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9267,
+    "revisar": false
+   },
+   {
+    "codigo": "1814492",
+    "descripcion": "PANTALON DORMIR 2P",
+    "cantidad": 1,
+    "precio_unitario": 346.79,
+    "importe": 346.79,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9664,
+    "revisar": false
+   },
+   {
+    "codigo": "1761860",
+    "descripcion": "BUFFALO MEZCLILLA",
+    "cantidad": 1,
+    "precio_unitario": 551.38,
+    "importe": 551.38,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8255,
+    "revisar": true
+   },
+   {
+    "codigo": "1897586",
+    "descripcion": "COOFER & OAK PANTA",
+    "cantidad": 1,
+    "precio_unitario": 500.25,
+    "importe": 500.25,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8529,
+    "revisar": false
+   },
+   {
+    "codigo": "1897586",
+    "descripcion": "COPPER & DAK PANTA",
+    "cantidad": 1,
+    "precio_unitario": 600.25,
+    "importe": 600.25,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8247,
+    "revisar": true
+   },
+   {
+    "codigo": "1905987",
+    "descripcion": "BLUSA PARA DAMA",
+    "cantidad": 1,
+    "precio_unitario": 357.01,
+    "importe": 357.01,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9208,
+    "revisar": false
+   }
+  ],
+  "articulos_impresos": 7,
+  "validacion_cruzada": {
+   "ok": true,
+   "diferencia": 0.0,
+   "estilo": "real",
+   "descuento_reparado": true,
+   "total_reparado": true,
+   "testigos_total": [
+    2643.0
+   ],
+   "problemas": []
+  },
+  "correcciones": [
+   {
+    "campo": "descuento",
+    "leido": 60075.0,
+    "valor": 60.75,
+    "motivo": "punto decimal perdido en la lectura; 60.75 cuadra con el testigo de Pagos 2643.0"
+   },
+   {
+    "campo": "total",
+    "leido": 2615.0,
+    "valor": 2643.0,
+    "motivo": "no cuadraba con subtotal − descuento; testigo del bloque de Pagos: 2643.0"
+   }
+  ],
+  "articulos_leidos": 7,
+  "suma_articulos": 3202.71,
+  "diferencia_vs_subtotal": 100.0,
+  "cuadra": false,
+  "estado_cuadre": "revisar_lectura"
+ },
+ "payload": {
+  "resumen_ticket": {
+   "fecha": "12/27/2025",
+   "ticket_id": "1464",
+   "subtotal": 2703.75,
+   "iva": 364.54,
+   "total": 2643.0,
+   "sucursal": "Santa Fe",
+   "descuento": 60.75,
+   "descuentos": [
+    {
+     "descripcion": "CUPON DE DESCUENTO",
+     "importe": -112.54
+    },
+    {
+     "descripcion": "CUPON DE DESCUENTO",
+     "importe": -81.82
+    },
+    {
+     "descripcion": "CUPON DE DESCUENTO",
+     "importe": -102.3
+    },
+    {
+     "descripcion": "CUPON DE DESCUENTO",
+     "importe": -102.3
+    }
+   ],
+   "articulos": [
+    {
+     "codigo": "3942101",
+     "descripcion": "SABANAS FRAN IND",
+     "cantidad": 1,
+     "precio_unitario": 479.77,
+     "importe": 479.77,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9534,
+     "revisar": false
+    },
+    {
+     "codigo": "684564",
+     "descripcion": "CALCETAS 10PR",
+     "cantidad": 1,
+     "precio_unitario": 367.26,
+     "importe": 367.26,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9267,
+     "revisar": false
+    },
+    {
+     "codigo": "1814492",
+     "descripcion": "PANTALON DORMIR 2P",
+     "cantidad": 1,
+     "precio_unitario": 346.79,
+     "importe": 346.79,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9664,
+     "revisar": false
+    },
+    {
+     "codigo": "1761860",
+     "descripcion": "BUFFALO MEZCLILLA",
+     "cantidad": 1,
+     "precio_unitario": 551.38,
+     "importe": 551.38,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8255,
+     "revisar": true
+    },
+    {
+     "codigo": "1897586",
+     "descripcion": "COOFER & OAK PANTA",
+     "cantidad": 1,
+     "precio_unitario": 500.25,
+     "importe": 500.25,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8529,
+     "revisar": false
+    },
+    {
+     "codigo": "1897586",
+     "descripcion": "COPPER & DAK PANTA",
+     "cantidad": 1,
+     "precio_unitario": 600.25,
+     "importe": 600.25,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8247,
+     "revisar": true
+    },
+    {
+     "codigo": "1905987",
+     "descripcion": "BLUSA PARA DAMA",
+     "cantidad": 1,
+     "precio_unitario": 357.01,
+     "importe": 357.01,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9208,
+     "revisar": false
+    }
+   ],
+   "articulos_impresos": 7,
+   "articulos_leidos": 7,
+   "suma_articulos": 3202.71,
+   "diferencia_vs_subtotal": 100.0,
+   "cuadra": false,
+   "estado_cuadre": "revisar_lectura",
+   "validacion_cruzada": {
+    "ok": true,
+    "diferencia": 0.0,
+    "estilo": "real",
+    "descuento_reparado": true,
+    "total_reparado": true,
+    "testigos_total": [
+     2643.0
+    ],
+    "problemas": []
+   },
+   "correcciones": [
+    {
+     "campo": "descuento",
+     "leido": 60075.0,
+     "valor": 60.75,
+     "motivo": "punto decimal perdido en la lectura; 60.75 cuadra con el testigo de Pagos 2643.0"
+    },
+    {
+     "campo": "total",
+     "leido": 2615.0,
+     "valor": 2643.0,
+     "motivo": "no cuadraba con subtotal − descuento; testigo del bloque de Pagos: 2643.0"
+    }
+   ],
+   "totales_provisionales": true
+  },
+  "membresia_y_cashback": {
+   "compras_totales_sin_iva": 0,
+   "cashback_generado": 0.0,
+   "remanente_para_recuperar_membresia": 600.0,
+   "progreso_reembolso_ejecutiva_porcentaje": 0.0,
+   "meta_reembolso_anual": 1200.0,
+   "costo_extra_ejecutiva": 600.0,
+   "tope_anual_recompensa": 10000.0,
+   "metas": [
+    {
+     "nombre": "cuota de ascenso",
+     "meta_reembolso": 600.0,
+     "requiere_compras_sin_iva": 30000.0,
+     "compras_acumuladas": 0,
+     "faltante_compras": 30000.0,
+     "faltante_reembolso": 600.0,
+     "progreso_porcentaje": 0.0
+    },
+    {
+     "nombre": "membresía completa",
+     "meta_reembolso": 1200.0,
+     "requiere_compras_sin_iva": 60000.0,
+     "compras_acumuladas": 0,
+     "faltante_compras": 60000.0,
+     "faltante_reembolso": 1200.0,
+     "progreso_porcentaje": 0.0
+    }
+   ],
+   "provisional": true,
+   "base_provisional_este_ticket": 2278.46,
+   "correcciones_pendientes": [
+    "descuento",
+    "total"
+   ]
+  },
+  "gastos_por_categoria_jerarquica": [
+   {
+    "departamento": "Hogar",
+    "total": 3202.71,
+    "categorias": [
+     {
+      "categoria": "Ropa y textiles",
+      "total": 3202.71,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 3202.71
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

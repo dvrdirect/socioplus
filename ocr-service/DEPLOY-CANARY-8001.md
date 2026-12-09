@@ -1,6 +1,6 @@
 # Runbook — Despliegue canario del OCR (puerto 8001 → 8000) con rollback
 
-Rama: `fix/ocr-reporte-5-tickets` (HEAD de código a desplegar `3bf3006`, incluye C5b y PASO 2–5; el commit del runbook mismo es posterior y solo añade este archivo).
+Rama: `fix/ocr-reporte-5-tickets` (HEAD local `1a76e7a` 9 dic 2026: código OCR `3bf3006` + provisional `25ab132` + timeouts `e2fd903` + backend/frontend PASO 3; el canary en el 8001 corre el snapshot `5dcfc65f484d`, que incluye lo de OCR hasta `e2fd903`).
 Servicio: `socioplus-ocr` (FastAPI, `ocr-service/`, contenedor Docker).
 VM: `socioplus-vm` (Debian 12, e2-micro, 1 GB RAM + 1 GB swap), IP `34.56.126.3`, proyecto `socioplus-mx`, zona `us-central1-a`.
 
@@ -15,6 +15,8 @@ VM: `socioplus-vm` (Debian 12, e2-micro, 1 GB RAM + 1 GB swap), IP `34.56.126.3`
 - Firewall: regla `socioplus-ocr-8000` (tcp:8000, tag `http-server`).
 - Commit en producción (puerto 8000): el código es el baseline pre-fix (equivalente a `ffbfcb0` local; el `main` clonado en la VM está en `5e8711e6`, `ffbfcb0` es un commit solo local). Verificado por comportamiento: las respuestas frescas del :8000 el 9 dic 2026 coinciden con el parser viejo. **Reversa real: imagen `socioplus-ocr:prev-ffbfcb0`, ID `ad4bf2607b26`, creada en el Paso 0 y confirmada con `docker images` el 9 dic 2026.** El tag local `pre-ocr-fix` vive solo en local (el conector de GitHub no empuja tags).
 - GitHub: rama `fix/ocr-reporte-5-tickets` subida como snapshots; el snapshot actual incluye el código `3bf3006` + este runbook.
+- **Canary actual (9 dic 2026, 14:44 CST)**: contenedor `8cae14460a89`, imagen `socioplus-ocr:fix-ocr` reconstruida (manifest `sha256:7d5e1888e006b1a5ac82f013b02f911db8c02a8c4ca416b5f13f1360c367bc9a`) con el código del snapshot `5dcfc65f484d` (provisional `25ab132` + timeouts `e2fd903`). Verificado en vivo: T5 ya sale `provisional=true` (antes false), T1 `provisional=true`, T3 `provisional=false`. Producción en 8000 sigue intacta (Up 5 días).
+- **Firewall del canary**: la regla `socioplus-ocr-8001` se cerró al final de cada ronda de pruebas. OJO: la salida del sandbox NO es una IP fija (rota por todo `87.81.0.0/16`: 9 IPs distintas en los logs del canary); una regla `/32` bloquea las propias mediciones. Para pruebas desde el sandbox, abrir con `--source-ranges=87.81.0.0/16` y cerrarla al terminar.
 
 ## Paso 0 — Fijar el punto de rollback (en la VM)
 
@@ -69,12 +71,14 @@ docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'   # vigilar RAM (1 G
 ## Paso 3 — Probar el canario con 2–3 fotos reales
 
 Solo si las pruebas se hacen desde fuera de la VM (p. ej. desde el sandbox),
-abrir el puerto temporalmente (desde Cloud Shell):
+abrir el puerto temporalmente (desde Cloud Shell). OJO: la salida del
+sandbox rota por todo `87.81.0.0/16` (9 IPs distintas en los logs del
+canary); una regla `/32` a una sola IP NO sirve para las mediciones.
 
 ```bash
 gcloud compute firewall-rules create socioplus-ocr-8001 --project=socioplus-mx \
-  --allow=tcp:8001 --target-tags=http-server \
-  --description="Canary OCR SocioPlus (temporal, borrar tras el despliegue)"
+  --allow=tcp:8001 --source-ranges=87.81.0.0/16 --target-tags=http-server \
+  --description="Canary OCR SocioPlus temporal solo IP sandbox"
 ```
 
 Desde el sandbox, con las fotos de `~/workspace/user/files/`:
@@ -213,3 +217,83 @@ JSON guardados en `ocr-service/test-canary-2026-12-09/` (`8001-*.json`, `8000-ro
 - **Firewall**: regla `socioplus-ocr-8001` creada para las pruebas; cerrarla al terminar la ronda: `gcloud compute firewall-rules delete socioplus-ocr-8001 --project=socioplus-mx --quiet`. Recrearla: ver Paso 3.
 - **Foto `philips_precio_tapado.jpg`**: sigue solo en local (`ocr-service/test-real-ticket-1/`); el conector de GitHub rechaza binarios. Subirla solo por la web de GitHub a la rama `fix/ocr-reporte-5-tickets`, no insistir con el conector.
 
+
+## Ronda PASO 1–6 (9 dic 2026, tarde) — VEREDICTO: canary sano con el código nuevo; cambio del 8000 pendiente de autorización
+
+### PASO 1 — Latencia intercalada (medición 9 dic ~14:20 CST)
+- 8 corridas por foto (T2, T3, T5), alternando 8000/8001, 5 s entre llamadas. Script: `ocr-service/medir-latencia.py`. JSONs: `lat-*.json` en `test-canary-2026-12-09/`.
+- Totales (n=12 por puerto): **8000 mediana 1.47 s, p90 2.16 s, máx 3.91 s. 8001 mediana 1.36 s, p90 1.76 s, máx 7.13 s.** Por foto (mediana de 4 por puerto): T2 8000 ~1.82 s / 8001 ~1.17 s; T3 8000 ~1.83 s / 8001 ~1.46 s; T5 8000 ~1.41 s / 8001 ~1.25 s.
+- Conclusión: el 8001 NO es consistentemente más lento (mediana y p90 mejores). El único valor alto (T2 8001, 7.13 s, primera llamada de la serie) es varianza de Document AI. No se perfiló el parser: no hay causa en el código nuevo. La latencia la domina Document AI.
+- Diagnóstico VM (9 dic 14:05–14:12): `free -h` Mem 969Mi, 592Mi usado, 89Mi libre, 377Mi disponible; swap 1.0Gi, 353Mi usado (`/swapfile` 1024M). `docker stats`: canary 59.18MiB, api 30.29MiB, ocr 66.52MiB; CPU ~0.2% c/u. Logs del canary limpios (15 líneas: arranque, /health 200, un 422 de POST vacío, 8 POST /ocr-parse 200 desde el rango 87.81.x.x).
+
+### PASO 1 — Timeouts alineados (commit local `e2fd903`)
+- `app.py`: constante `DOCUMENT_AI_TIMEOUT_SECONDS = 60`; el llamado a Document AI usa ese timeout (antes 120). Si expira (`DeadlineExceeded`), devuelve **504** con detalle claro ("Document AI tardó demasiado (más de 60 s). Intenta de nuevo con la misma foto."), no un 503 genérico.
+- `Tickets.jsx`: `ocrParse` distingue el timeout (504 o `AbortError` a 90 s) y devuelve `{ error: 'timeout' }`; el resto de fallos sigue devolviendo null (mensaje genérico). Al haber timeout, el frontend muestra **"Estamos tardando más de lo normal, intenta de nuevo."** y el botón "Intentar de nuevo" reenvía la misma foto (`lastFileRef`), sin pedirla de nuevo.
+- Verificación: `python3 -m py_compile app.py` OK; suite OCR 67/67; `npm run build` del frontend OK. El 504 NO se forzó en vivo (no hay forma de hacer lento a Document AI a demanda); el código quedó verificado dentro del contenedor del canary (`grep -c DOCUMENT_AI_TIMEOUT_SECONDS /app/app.py` = 3).
+
+### PASO 2 — `provisional` ampliado en el parser (commit local `25ab132`)
+- Regla nueva en `construir_payload`: provisional=true si hay correcciones sin confirmar, `validacion_cruzada.ok` es False, `estado_cuadre != "cuadra"`, o algún artículo **NO elegible** con `revisar=true`. El matiz de "no elegible" es deliberado y está documentado en el código: la base real es `total − IVA − Σ no elegibles`, así que un artículo elegible dudoso no cambia el número. Caso que lo prueba: T3 tiene AGUACATE HASS con confianza 0.8381 y `revisar=true`, pero es elegible y el ticket cuadra, así que T3 sigue definitivo. Con la regla literal (cualquier artículo en revisar) T3 sería provisional, lo que contradice el veredicto del propio `estado_cuadre` (que ya dice "cuadra" aunque haya un artículo en revisar).
+- Verificado en vivo en el canary reconstruido (9 dic 14:44): T1 `provisional=true` (base 3252.96), T2 `provisional=true` (base 2278.46), T3 `provisional=false` (compras 2614.34, cashback 52.29), T5 `provisional=true` (base 2117.23; antes false, cashback 42.34 contado sin aviso). JSONs: `8001-new-*.json` y `8000-new-*.json` en `test-canary-2026-12-09/`.
+- Matiz que también aplica al backend: **T4 también queda definitivo** (cuadra, sin artículos en revisar). T3 no es literalmente el único caso con `provisional=false`; lo es entre los casos de prueba pedidos (T2, T5, T1, T3). La referencia 10/11 ahora es provisional (estado `revisar_lectura`, base 6404.83).
+- Tests: 67/67 verdes (5 nuevos: T5, T1 en ambos estados, referencia, artículo no elegible en revisar sí hace provisional, artículo elegible en revisar no).
+
+### PASO 3 — Backend, cashback y frontend (10 commits locales, HEAD `1a76e7a`, sin push aún al cerrar esta ronda)
+- Backend Node (`backend/models/Ticket.js`, `backend/routes/tickets.js`): el ticket guarda `estadoCuadre`, `diferencia`, `correcciones` (con `aceptada`), `validacionCruzada`, `provisional`, `revisionManual`; los artículos guardan `revisar` y `sugerenciaImporte`. `cuadra` sigue booleano. `calcularProvisional()` (pura, exportada) recalcula siempre desde los datos y nunca confía en el flag del cliente: misma regla que el parser (estado ≠ "cuadra", correcciones sin confirmar, validación fallida, no elegible en revisar). `UMBRAL_REVISION_MANUAL_PESOS = $1.00`, configurable por variable de entorno del mismo nombre. `GET /api/tickets/summary` solo suma definitivos; los provisionales se reportan aparte (`provisionalEligibleTotal`, `provisionalCount`). La diferencia guardada prefiere `diferenciaOcr` (neta de cupones).
+- Frontend (`Tickets.jsx`, `TicketReview.jsx`, `index.css`): banner en los 3 estados ("Cuadra · 14 de 14 artículos", "Revisa la lectura · hay $100.00 de diferencia", "Este ticket no suma por sí mismo · hay $55.00 de diferencia"); correcciones con motivo y Aceptar/Editar (mientras una siga sin confirmar, el ticket es provisional); sugerencia por artículo con "Aceptar sugerencia" / "Dejar como está" (nunca se aplica sola; al editar a mano se borra); aviso de recompensa provisional vs definitiva con el motivo en una línea; las metas no suman la base mientras sea provisional. La diferencia viva es neta de cupones (T2: $100.00, no $498.96). La fecha del OCR es M/D/YYYY y se normaliza a DD/MM/YYYY en la frontera (antes T2 se habría guardado con mes 27). Totales apilados a 320 px.
+- Pruebas: OCR 67/67; backend 20/20 (`npm test`); HTTP con MongoDB en memoria (sin producción): T3 → 201 definitivo, segundo envío → **409 DUPLICATE_TICKET**, con `force:true` → 201; T5 se guarda provisional aunque el cliente mande `provisional:false`; `/summary`: definitivos 5228.68 (T3 ×2), provisionales 4395.69 (T5 2117.23 + T2 2278.46), `provisionalCount` 2. Fixtures en `backend/tests/fixtures/`.
+- Capturas: 20 PNG (T2, T3, T5, T1, T1-nocuadra × 320/390 px × claro/oscuro) en `~/workspace/your_files/capturas-revision-tickets-2026-12-09/`, sin overflow horizontal ni errores de consola. ProgressBar en oscuro se ve bien; el tono por defecto 1.79:1 pendiente de rediseño sigue como estaba.
+- **Pendiente conocido (fuera del encargo, no tocado)**: `frontend/src/dashboardPayload.js` (`buildDashboardPayload`) calcula los totales del panel desde la suma de artículos en el cliente, no desde `/summary`, así que un ticket provisional guardado seguiría contando en "Mi panel". Seguimiento: filtrar `t.provisional === true` en esa suma.
+- No verificado en vivo: guardado real contra el backend de la VM / Atlas (prohibido por las reglas) ni duplicado en vivo en la VM; cubierto por las pruebas HTTP locales con el router real.
+
+### PASO 4 — Build de pruebas + nginx (PREPARADO, NO APLICADO — necesita el visto bueno de Daniel)
+- Build compilado y listo, sin desplegar: `frontend/dist-canary/` (con `VITE_BASE=/` + `VITE_OCR_SERVICE_URL=https://34.56.126.3.sslip.io` + `VITE_OCR_PARSE_PATH=/ocr-parse-canary`). El bundle contiene `ocr-parse-canary` y la URL sslip.io; el `dist/` normal no contiene `ocr-parse-canary` y sigue apuntando a `/ocr-parse`. Tarball listo en `/tmp/dist-canary.tgz` (550 KB). `dist-canary/` queda sin commitear (no está en `.gitignore`).
+- Cambio en el código (commit `8d36b9d`): `VITE_OCR_PARSE_PATH` (por defecto `'/ocr-parse'`) usada en el fetch de `ocrParse` en `Tickets.jsx`.
+- Location nginx (misma propuesta que ya estaba en este runbook, sin aplicar):
+  ```nginx
+  # Canary OCR (temporal, solo pruebas): mismo proxy que /ocr-parse pero al 8001
+  location = /ocr-parse-canary {
+      proxy_pass http://127.0.0.1:8001;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+  }
+  ```
+- Comandos exactos para Toto (Cloud Shell + SSH a la VM; NADA de esto se ejecutó aún):
+  ```bash
+  # 1. Subir el build de pruebas al repo por la web de GitHub (el conector rechaza
+  #    binarios): archivo /tmp/dist-canary.tgz a la rama fix/ocr-reporte-5-tickets,
+  #    ruta frontend/dist-canary.tgz. Si no hay sesión de GitHub, NO insistir.
+  # 2. En la VM: descargar y descomprimir en /var/www/socioplus-canary
+  cd /var/www && sudo mkdir -p socioplus-canary && cd socioplus-canary \
+    && sudo curl -L -o dist-canary.tgz https://raw.githubusercontent.com/dvrdirect/socioplus/fix/ocr-reporte-5-tickets/frontend/dist-canary.tgz \
+    && sudo tar xzf dist-canary.tgz && sudo ls dist-canary/index.html
+  #    Alternativa sin subir binarios al repo (riesgo: el build de Vite en la VM
+  #    saturó la RAM una vez el 4 dic; hoy hay 1 GB de swap y ~377 Mi libres):
+  #    en la VM, git pull de la rama y:
+  #    cd ~/socioplus/frontend && VITE_BASE=/ VITE_OCR_SERVICE_URL=https://34.56.126.3.sslip.io VITE_OCR_PARSE_PATH=/ocr-parse-canary npm run build \
+  #      && sudo mkdir -p /var/www/socioplus-canary && sudo cp -r dist/. /var/www/socioplus-canary/
+  # 3. Añadir la location en AMBOS bloques server de /etc/nginx/sites-enabled/socioplus
+  #    (el de 34.56.126.3:80 y el de 34.56.126.3.sslip.io:443) y la raíz del build:
+  #    location /pruebas-canary/ { alias /var/www/socioplus-canary/; try_files $uri $uri/ /pruebas-canary/index.html; }
+  # 4. Verificar la sintaxis ANTES del reload (obligatorio):
+  sudo nginx -t && sudo systemctl reload nginx
+  # 5. Verificar: curl -s -o /dev/null -w "%{http_code}\n" https://34.56.126.3.sslip.io/pruebas-canary/ (esperado 200)
+  #    y curl -s -X POST -F "file=@/tmp/t3.jpg" https://34.56.126.3.sslip.io/ocr-parse-canary (esperado 200 con estado_cuadre)
+  # REVERSA (quitar todo lo de pruebas, producción intacta):
+  #    sudo sed -i '/location = \/ocr-parse-canary {/,/}/d' /etc/nginx/sites-enabled/socioplus
+  #    sudo sed -i '/location \/pruebas-canary\//,/}/d' /etc/nginx/sites-enabled/socioplus
+  #    sudo nginx -t && sudo systemctl reload nginx && sudo rm -rf /var/www/socioplus-canary
+  ```
+- Riesgos de tocar nginx: un error de sintaxis tumba el proxy (por eso `nginx -t` antes del reload); la location nueva no toca `/ocr-parse` ni `/api`, así que producción no se ve afectada si la sintaxis es válida. Alternativa sin tocar nginx: servir el build de pruebas desde GitHub Pages en una ruta distinta (p. ej. `dvrdirect.github.io/socioplus-pruebas/`), pero entonces el origen cambia y habría que abrir CORS en el OCR o apuntar el build al dominio Pages; más piezas, no recomendado.
+
+### PASO 5 — HEIC y fotos grandes (PENDIENTE del PASO 4)
+- Sin el build de pruebas en vivo no se puede probar desde un iPhone real. Plan preparado para Toto: subir una foto desde un iPhone real (Safari, desde la fototeca) al build de pruebas y reportar tipo MIME recibido, tamaño y resultado. Si llega como HEIC, implementar la conversión a JPEG en el cliente (canvas → toBlob) y dejar la solución del backend (pillow-heif) como respaldo. Si llega como JPEG, dejarlo documentado y no cambiar nada. Repetir con una foto de cámara de Android (3–8 MB).
+- Dato ya verificado: foto T3 de 4.79 MB → HTTP 200 en 9.79 s, resultado idéntico (ver "Resultado del canary" arriba).
+
+### PASO 6 — Higiene y cierre de la ronda
+- Regla de firewall `socioplus-ocr-8001` cerrada al final de la ronda (borrada y verificada: list vacío, describe "not found"). Durante las mediciones estuvo en `87.81.0.0/16` (ver nota de la salida rotativa arriba).
+- Imagen de reversa `socioplus-ocr:prev-ffbfcb0` (ID `ad4bf2607b26`) reconfirmada con `docker images` antes de cualquier cambio en el 8000 (9 dic, varias veces; última en el rebuild del canary).
+- Canary reconstruido 9 dic 14:21–14:44: HEAD remoto verificado `5dcfc65f484d`, greps previos (DOCUMENT_AI_TIMEOUT_SECONDS=3, revisor_no_elegible=2), build 7.8 s (manifest `sha256:7d5e1888...`), nuevo contenedor `8cae14460a89` con el comando corregido, `/health` OK, logs limpios, código nuevo verificado dentro del contenedor. Producción intacta (Up 5 días en 8000).
+- Foto `philips_precio_tapado.jpg`: sigue solo en local; no se subió a GitHub (sin sesión en el navegador del dispositivo; no se insistió).
+- **El cambio del 8000 NO se hizo.** Requiere autorización explícita de Daniel después de ver la comparativa. El procedimiento sigue siendo el Paso 4 de este runbook.

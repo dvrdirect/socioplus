@@ -18,6 +18,113 @@ const EXCLUSIONES_ELEGIBLE = ['GASOLINA', 'SEGURO', 'MEMBRESIA', 'MEMBRESÍA'];
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// Umbral de revisión manual para tickets que no cuadran por sí mismos
+// (decisión de Daniel, dic 2026): mientras |diferencia| supere este
+// valor en pesos, el ticket se guarda provisional y con marca de
+// revisión manual. Configurable con la variable de entorno
+// UMBRAL_REVISION_MANUAL_PESOS; por omisión $1.00.
+const UMBRAL_REVISION_MANUAL_PESOS = Number(
+  process.env.UMBRAL_REVISION_MANUAL_PESOS ?? '1'
+);
+
+// Decide si el ticket se guarda como PROVISIONAL y si necesita revisión
+// manual. Es la defensa del backend: se recalcula SIEMPRE desde los
+// datos que llegan (estado del OCR, correcciones, validación cruzada y
+// artículos) y NUNCA se confía en el flag `provisional` que mande el
+// cliente o el OCR. Misma semántica que el parser Python (C5b/PASO 2):
+// - estado_cuadre distinto de "cuadra" -> provisional. Para
+//   "ticket_no_cuadra_solo" manda el umbral: con |diferencia| <=
+//   UMBRAL_REVISION_MANUAL_PESOS la diferencia se considera ruido y el
+//   ticket puede ser definitivo; por encima, provisional + revisión
+//   manual. ("revisar_lectura" siempre es provisional: la lectura
+//   puede estar mal y solo la revisión del usuario la confirma.)
+// - correcciones sin confirmar (aceptada !== true) -> provisional.
+// - validacion_cruzada.ok === false -> provisional.
+// - un artículo NO elegible con revisar=true -> provisional. La base
+//   es total − IVA − Σ no elegibles, así que solo los no elegibles
+//   dudosos la mueven; un artículo elegible con revisar=true no
+//   cambia el número (T3: AGUACATE HASS con confianza 0.8381 y
+//   revisar=true, pero el ticket cuadra) y NO hace provisional al
+//   ticket. Por eso la regla del encargo ("algún artículo tenga
+//   revisar=true") se aplica solo a los no elegibles: aplicarla a
+//   todos haría provisional a T3, el único caso definitivo.
+// - sin estado_cuadre (XML, manual o clientes viejos) se deriva de la
+//   diferencia artículos − subtotal: si no cuadra, provisional como
+//   "revisar_lectura".
+// Devuelve { provisional, revisionManual, motivos }.
+function calcularProvisional({
+  estadoCuadre,
+  diferencia,
+  correcciones,
+  validacionCruzada,
+  items,
+  subtotal
+}) {
+  const motivos = [];
+  let revisionManual = false;
+  const lista = Array.isArray(items) ? items : [];
+  const pendientes = (Array.isArray(correcciones) ? correcciones : []).filter(
+    (c) => c.aceptada !== true
+  );
+  const diferenciaNum =
+    diferencia != null
+      ? Number(diferencia) || 0
+      : round2(
+          lista.reduce((s, it) => s + (Number(it.amount ?? it.importe ?? 0) || 0), 0) -
+            (Number(subtotal) || 0)
+        );
+
+  if (estadoCuadre === 'revisar_lectura') {
+    motivos.push('estado_cuadre');
+  } else if (estadoCuadre === 'ticket_no_cuadra_solo') {
+    if (Math.abs(diferenciaNum) > UMBRAL_REVISION_MANUAL_PESOS) {
+      motivos.push('no_cuadra_solo');
+      revisionManual = true;
+    }
+  } else if (!estadoCuadre) {
+    // Sin estado del OCR: el cuadre se deriva de lo guardado.
+    if (Math.abs(diferenciaNum) > 0.01) motivos.push('diferencia');
+  }
+  if (pendientes.length > 0) motivos.push('correcciones');
+  if (validacionCruzada && validacionCruzada.ok === false) {
+    motivos.push('validacion_cruzada');
+  }
+  if (
+    lista.some((it) => it.revisar === true && it.elegible === false)
+  ) {
+    motivos.push('articulo_no_elegible_en_revision');
+  }
+  return {
+    provisional: motivos.length > 0,
+    revisionManual,
+    motivos
+  };
+}
+
+// Consulta de duplicado (pantalla "Revisa tu ticket"): mismo usuario,
+// mismo ticketId, misma sucursal y misma fecha (día calendario, UTC).
+// Sin ticketId o con fecha inválida no hay comprobación (null). Pura
+// para poder probarla sin base de datos.
+function consultaDuplicado({ userId, ticketId, sucursal, date }) {
+  const id = typeof ticketId === 'string' ? ticketId.trim() : '';
+  const fecha = date ? new Date(date) : new Date();
+  if (!id || Number.isNaN(fecha.getTime())) return null;
+  const diaInicio = new Date(
+    Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate())
+  );
+  const diaFin = new Date(diaInicio.getTime() + 24 * 60 * 60 * 1000);
+  return {
+    query: {
+      user: userId,
+      ticketId: id,
+      sucursal: (typeof sucursal === 'string' ? sucursal.trim() : '') || null,
+      date: { $gte: diaInicio, $lt: diaFin }
+    },
+    diaInicio,
+    diaFin
+  };
+}
+
 // Elegibilidad de un artículo: manda su campo `elegible` (lo marca el
 // procesador Python o la revisión manual del usuario). Si no trae el
 // campo, es elegible.
@@ -103,6 +210,73 @@ router.post('/', upload.single('file'), async (req, res) => {
     iva,
     items
   });
+  // Los campos nuevos del OCR se pasan tal cual; el backend los
+  // normaliza y NUNCA confía en el `provisional` que mande el cliente:
+  // se recalcula abajo con calcularProvisional.
+  const estadosCuadre = ['cuadra', 'revisar_lectura', 'ticket_no_cuadra_solo'];
+  const estadoCuadre = estadosCuadre.includes(data.estadoCuadre)
+    ? data.estadoCuadre
+    : null;
+  const correcciones = (Array.isArray(data.correcciones) ? data.correcciones : []).map(
+    (c) => ({
+      campo: String(c.campo ?? ''),
+      leido: Number(c.leido ?? c.valorAnterior ?? 0) || 0,
+      valor: Number(c.valor ?? c.valorNuevo ?? 0) || 0,
+      motivo: String(c.motivo ?? ''),
+      aceptada: c.aceptada === true
+    })
+  );
+  const validacionCruzada =
+    data.validacionCruzada && typeof data.validacionCruzada === 'object'
+      ? {
+          ok: data.validacionCruzada.ok === true,
+          diferencia:
+            data.validacionCruzada.diferencia != null
+              ? Number(data.validacionCruzada.diferencia) || 0
+              : undefined,
+          testigosTotal: Array.isArray(data.validacionCruzada.testigosTotal)
+            ? data.validacionCruzada.testigosTotal.map((n) => Number(n) || 0)
+            : undefined,
+          problemas: Array.isArray(data.validacionCruzada.problemas)
+            ? data.validacionCruzada.problemas.map((p) => String(p))
+            : undefined
+        }
+      : undefined;
+  const itemsNormalizados = items.map((it) => ({
+    description: it.description ?? it.descripcion ?? '',
+    quantity: Number(it.quantity ?? it.cantidad ?? 1),
+    unitPrice: Number(it.unitPrice ?? it.precio_unitario ?? 0),
+    amount: Number(it.amount ?? it.importe ?? 0),
+    elegible: it.elegible === false ? false : true,
+    revisar: it.revisar === true,
+    sugerenciaImporte:
+      it.sugerenciaImporte != null ? Number(it.sugerenciaImporte) || 0 : undefined
+  }));
+  // Diferencia artículos − subtotal. La del OCR es neta de cupones y el
+  // backend no recibe la lista de cupones, así que no puede
+  // recalcularla: se toma la neta que manda el cliente cuando viene
+  // (`diferenciaOcr`); si no, la viva (artículos − subtotal) y, si
+  // tampoco viene, se deriva de los artículos guardados.
+  const diferencia =
+    data.diferenciaOcr != null
+      ? Number(data.diferenciaOcr) || 0
+      : data.diferencia != null
+        ? Number(data.diferencia) || 0
+        : round2(
+            itemsNormalizados.reduce((s, it) => s + (Number(it.amount) || 0), 0) -
+              (Number(data.subtotal) || 0)
+          );
+  // Regla de cashback (decisión de Daniel, dic 2026): se decide AQUÍ,
+  // en el backend, nunca en el frontend. Provisional = no se suma a
+  // los acumulados definitivos hasta que el usuario confirme.
+  const { provisional, revisionManual } = calcularProvisional({
+    estadoCuadre,
+    diferencia,
+    correcciones,
+    validacionCruzada,
+    items: itemsNormalizados,
+    subtotal: data.subtotal
+  });
   // Detección de duplicado (pantalla "Revisa tu ticket"): mismo usuario,
   // mismo ticketId, misma sucursal y misma fecha (día calendario, UTC).
   // Sin ticketId no hay comprobación; force: true la salta. Si la fecha
@@ -110,18 +284,16 @@ router.post('/', upload.single('file'), async (req, res) => {
   const ticketId = typeof data.ticketId === 'string' ? data.ticketId.trim() : '';
   const sucursal = typeof data.sucursal === 'string' ? data.sucursal.trim() : '';
   const fechaTicket = data.date ? new Date(data.date) : new Date();
-  if (ticketId && data.force !== true
-      && !Number.isNaN(fechaTicket.getTime())) {
-    const diaInicio = new Date(Date.UTC(
-      fechaTicket.getUTCFullYear(), fechaTicket.getUTCMonth(),
-      fechaTicket.getUTCDate()));
-    const diaFin = new Date(diaInicio.getTime() + 24 * 60 * 60 * 1000);
-    const existente = await Ticket.findOne({
-      user: req.userId,
-      ticketId,
-      sucursal: sucursal || null,
-      date: { $gte: diaInicio, $lt: diaFin }
-    });
+  const dup = data.force !== true
+    ? consultaDuplicado({
+        userId: req.userId,
+        ticketId,
+        sucursal,
+        date: fechaTicket
+      })
+    : null;
+  if (dup) {
+    const existente = await Ticket.findOne(dup.query);
     if (existente) {
       return res.status(409).json({
         error: 'DUPLICATE_TICKET',
@@ -138,18 +310,18 @@ router.post('/', upload.single('file'), async (req, res) => {
     iva,
     descuento,
     eligibleAmount,
+    estadoCuadre,
+    diferencia,
+    correcciones,
+    validacionCruzada,
+    provisional,
+    revisionManual,
     ticketId: ticketId || undefined,
     sucursal: sucursal || undefined,
     source,
     // Se guarda la marca de elegibilidad normalizada (sin campo = elegible)
     // para que el ticket guardado sea coherente con el cálculo.
-    items: items.map((it) => ({
-      description: it.description ?? it.descripcion ?? '',
-      quantity: Number(it.quantity ?? it.cantidad ?? 1),
-      unitPrice: Number(it.unitPrice ?? it.precio_unitario ?? 0),
-      amount: Number(it.amount ?? it.importe ?? 0),
-      elegible: it.elegible === false ? false : true
-    }))
+    items: itemsNormalizados
   });
   res.status(201).json(ticket);
 });
@@ -197,6 +369,10 @@ function construirMetas(eligibleTotal) {
 }
 
 // Resumen para el panel: gasto elegible y recompensa del 2% (tope $10,000/año).
+// Solo cuentan los tickets DEFINITIVOS: los provisionales no se suman
+// a los acumulados (su base se reporta aparte en
+// provisionalEligibleTotal, con su conteo). Los tickets viejos, sin
+// campo `provisional`, cuentan como definitivos.
 router.get('/summary', async (req, res) => {
   // OJO: aggregate() NO convierte strings a ObjectId (find() sí lo hace).
   // req.userId viene del JWT como string; sin esta conversión el $match
@@ -207,16 +383,32 @@ router.get('/summary', async (req, res) => {
       $group: {
         _id: null,
         totalSpent: { $sum: '$total' },
-        eligibleTotal: { $sum: '$eligibleAmount' },
-        ticketCount: { $sum: 1 }
+        eligibleTotal: {
+          $sum: {
+            $cond: [{ $ne: ['$provisional', true] }, '$eligibleAmount', 0]
+          }
+        },
+        provisionalEligibleTotal: {
+          $sum: { $cond: ['$provisional', '$eligibleAmount', 0] }
+        },
+        ticketCount: { $sum: 1 },
+        provisionalCount: { $sum: { $cond: ['$provisional', 1, 0] } }
       }
     }
   ]);
-  const s = agg[0] || { totalSpent: 0, eligibleTotal: 0, ticketCount: 0 };
+  const s = agg[0] || {
+    totalSpent: 0,
+    eligibleTotal: 0,
+    provisionalEligibleTotal: 0,
+    ticketCount: 0,
+    provisionalCount: 0
+  };
   res.json({
-    totalSpent: s.totalSpent,
-    eligibleTotal: s.eligibleTotal,
+    totalSpent: round2(s.totalSpent),
+    eligibleTotal: round2(s.eligibleTotal),
+    provisionalEligibleTotal: round2(s.provisionalEligibleTotal || 0),
     ticketCount: s.ticketCount,
+    provisionalCount: s.provisionalCount || 0,
     reward2pct: Math.min(round2(s.eligibleTotal * 0.02), TOPE_RECOMPENSA_ANUAL),
     tope_recompensa_anual: TOPE_RECOMPENSA_ANUAL,
     metas: construirMetas(s.eligibleTotal)
@@ -229,3 +421,6 @@ module.exports = router;
 router.calcularEligibleAmount = calcularEligibleAmount;
 router.esElegible = esElegible;
 router.construirMetas = construirMetas;
+router.calcularProvisional = calcularProvisional;
+router.consultaDuplicado = consultaDuplicado;
+router.UMBRAL_REVISION_MANUAL_PESOS = UMBRAL_REVISION_MANUAL_PESOS;

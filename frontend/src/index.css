@@ -2672,6 +2672,15 @@ details.details-box ul {
   margin-top: var(--space-4);
 }
 
+/* A 320 px tres columnas no caben importes de 7 cifras (el subtotal
+   se veía recortado: "3462.6" en vez de "3462.64"): en angosto los
+   totales van apilados. */
+@media (max-width: 400px) {
+  .review-totals {
+    grid-template-columns: 1fr;
+  }
+}
+
 .review-totals .field {
   margin-bottom: 0;
 }
@@ -2763,6 +2772,50 @@ details.details-box ul {
   background: var(--color-warning-tint);
   color: var(--color-warning-text);
   border: 1px solid var(--color-warning-text);
+}
+
+.chip-ok {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+
+/* Correcciones del OCR al encabezado y sugerencias de importe: usan
+   los mismos tokens de aviso/éxito que el resto de la revisión, así
+   que se adaptan a claro y oscuro sin colores fijos. */
+.review-correcciones {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.review-correcciones li {
+  border-left: 4px solid var(--color-warning-text);
+  background: var(--color-warning-tint);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.review-correcciones p {
+  margin-bottom: var(--space-2);
+}
+
+.review-sugerencia {
+  border: 1px solid var(--color-warning-text);
+  background: var(--color-warning-tint);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.review-sugerencia p {
+  margin-bottom: var(--space-2);
+}
+
+.review-sugerencia p:last-child {
+  margin-bottom: 0;
 }
 
 .review-modal-backdrop {

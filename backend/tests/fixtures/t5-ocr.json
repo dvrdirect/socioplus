@@ -1,0 +1,245 @@
+{
+ "ticket": {
+  "fecha": "4/04/2026",
+  "ticket_id": "4871",
+  "sucursal": "Santa Fe",
+  "subtotal": 2512.42,
+  "iva": 338.77,
+  "total": 2456.0,
+  "descuento": 56.42,
+  "descuentos": [],
+  "articulos": [
+   {
+    "codigo": "1796301",
+    "descripcion": "WELSPUN TOALLA",
+    "cantidad": 1,
+    "precio_unitario": 203.56,
+    "importe": 203.56,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Papel y desechables",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.837,
+    "revisar": true
+   },
+   {
+    "codigo": "1796301",
+    "descripcion": "WELSPUN TOALLA",
+    "cantidad": 1,
+    "precio_unitario": 203.56,
+    "importe": 203.56,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Papel y desechables",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.837,
+    "revisar": true
+   },
+   {
+    "codigo": "1995319",
+    "descripcion": "JUEGO DE CAMA MAT",
+    "cantidad": 1,
+    "precio_unitario": 11185.65,
+    "importe": 11185.65,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8918,
+    "revisar": true,
+    "sugerencia_importe": 1185.63
+   },
+   {
+    "codigo": "1994831",
+    "descripcion": "JUEGO DE CAMA QN",
+    "cantidad": 1,
+    "precio_unitario": 919.67,
+    "importe": 919.67,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Ropa y textiles",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9631,
+    "revisar": false
+   }
+  ],
+  "articulos_impresos": 4,
+  "validacion_cruzada": {
+   "ok": true,
+   "diferencia": 0.0,
+   "estilo": "real",
+   "descuento_reparado": false,
+   "total_reparado": false,
+   "testigos_total": [
+    2456.0
+   ],
+   "problemas": []
+  },
+  "correcciones": [],
+  "articulos_leidos": 4,
+  "suma_articulos": 12512.44,
+  "diferencia_vs_subtotal": 10000.02,
+  "cuadra": false,
+  "estado_cuadre": "revisar_lectura"
+ },
+ "payload": {
+  "resumen_ticket": {
+   "fecha": "4/04/2026",
+   "ticket_id": "4871",
+   "subtotal": 2512.42,
+   "iva": 338.77,
+   "total": 2456.0,
+   "sucursal": "Santa Fe",
+   "descuento": 56.42,
+   "descuentos": [],
+   "articulos": [
+    {
+     "codigo": "1796301",
+     "descripcion": "WELSPUN TOALLA",
+     "cantidad": 1,
+     "precio_unitario": 203.56,
+     "importe": 203.56,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Papel y desechables",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.837,
+     "revisar": true
+    },
+    {
+     "codigo": "1796301",
+     "descripcion": "WELSPUN TOALLA",
+     "cantidad": 1,
+     "precio_unitario": 203.56,
+     "importe": 203.56,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Papel y desechables",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.837,
+     "revisar": true
+    },
+    {
+     "codigo": "1995319",
+     "descripcion": "JUEGO DE CAMA MAT",
+     "cantidad": 1,
+     "precio_unitario": 11185.65,
+     "importe": 11185.65,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8918,
+     "revisar": true,
+     "sugerencia_importe": 1185.63
+    },
+    {
+     "codigo": "1994831",
+     "descripcion": "JUEGO DE CAMA QN",
+     "cantidad": 1,
+     "precio_unitario": 919.67,
+     "importe": 919.67,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Ropa y textiles",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9631,
+     "revisar": false
+    }
+   ],
+   "articulos_impresos": 4,
+   "articulos_leidos": 4,
+   "suma_articulos": 12512.44,
+   "diferencia_vs_subtotal": 10000.02,
+   "cuadra": false,
+   "estado_cuadre": "revisar_lectura",
+   "validacion_cruzada": {
+    "ok": true,
+    "diferencia": 0.0,
+    "estilo": "real",
+    "descuento_reparado": false,
+    "total_reparado": false,
+    "testigos_total": [
+     2456.0
+    ],
+    "problemas": []
+   },
+   "correcciones": [],
+   "totales_provisionales": false
+  },
+  "membresia_y_cashback": {
+   "compras_totales_sin_iva": 2117.23,
+   "cashback_generado": 42.34,
+   "remanente_para_recuperar_membresia": 557.66,
+   "progreso_reembolso_ejecutiva_porcentaje": 3.53,
+   "meta_reembolso_anual": 1200.0,
+   "costo_extra_ejecutiva": 600.0,
+   "tope_anual_recompensa": 10000.0,
+   "metas": [
+    {
+     "nombre": "cuota de ascenso",
+     "meta_reembolso": 600.0,
+     "requiere_compras_sin_iva": 30000.0,
+     "compras_acumuladas": 2117.23,
+     "faltante_compras": 27882.77,
+     "faltante_reembolso": 557.66,
+     "progreso_porcentaje": 7.06
+    },
+    {
+     "nombre": "membresía completa",
+     "meta_reembolso": 1200.0,
+     "requiere_compras_sin_iva": 60000.0,
+     "compras_acumuladas": 2117.23,
+     "faltante_compras": 57882.77,
+     "faltante_reembolso": 1157.66,
+     "progreso_porcentaje": 3.53
+    }
+   ],
+   "provisional": false
+  },
+  "gastos_por_categoria_jerarquica": [
+   {
+    "departamento": "Hogar",
+    "total": 12512.44,
+    "categorias": [
+     {
+      "categoria": "Papel y desechables",
+      "total": 407.12,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 407.12
+       }
+      ]
+     },
+     {
+      "categoria": "Ropa y textiles",
+      "total": 12105.32,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 12105.32
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

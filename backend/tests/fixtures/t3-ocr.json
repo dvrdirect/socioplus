@@ -1,0 +1,613 @@
+{
+ "ticket": {
+  "fecha": "4/04/2026",
+  "ticket_id": "4872",
+  "sucursal": "Santa Fe",
+  "subtotal": 2742.16,
+  "iva": 66.26,
+  "total": 2680.6,
+  "descuento": 61.56,
+  "descuentos": [],
+  "articulos": [
+   {
+    "codigo": "506802",
+    "descripcion": "AGUACATE HASS 1.5K",
+    "cantidad": 1,
+    "precio_unitario": 97.08,
+    "importe": 97.08,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.8381,
+    "revisar": true
+   },
+   {
+    "codigo": "507190",
+    "descripcion": "PIMIENTO COLOR 6PZ",
+    "cantidad": 1,
+    "precio_unitario": 102.19,
+    "importe": 102.19,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.905,
+    "revisar": false
+   },
+   {
+    "codigo": "626836",
+    "descripcion": "ATUN DOL.AG 10/140",
+    "cantidad": 1,
+    "precio_unitario": 193.34,
+    "importe": 193.34,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Carnes y Pescados",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9616,
+    "revisar": false
+   },
+   {
+    "codigo": "1652990",
+    "descripcion": "KS TOALLITAS DESEC",
+    "cantidad": 1,
+    "precio_unitario": 322.23,
+    "importe": 322.23,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Hogar",
+     "categoria": "Papel y desechables",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.9719,
+    "revisar": false
+   },
+   {
+    "codigo": "680342",
+    "descripcion": "TORTILLAS MAIZ 2KG",
+    "cantidad": 1,
+    "precio_unitario": 111.5,
+    "importe": 111.5,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Panadería",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9717,
+    "revisar": false
+   },
+   {
+    "codigo": "617805",
+    "descripcion": "QUESO OAXACA 1KG",
+    "cantidad": 1,
+    "precio_unitario": 213.8,
+    "importe": 213.8,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Lácteos",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9644,
+    "revisar": false
+   },
+   {
+    "codigo": "1377067",
+    "descripcion": "KS BARRAS 42 / 40G",
+    "cantidad": 1,
+    "precio_unitario": 305.87,
+    "importe": 305.87,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Kirkland"
+    },
+    "confianza": 0.962,
+    "revisar": false
+   },
+   {
+    "codigo": "985476",
+    "descripcion": "MINI WONTON",
+    "cantidad": 1,
+    "precio_unitario": 162.65,
+    "importe": 162.65,
+    "elegible": true,
+    "categoria": {
+     "departamento": "General",
+     "categoria": "Otros",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9337,
+    "revisar": false
+   },
+   {
+    "codigo": "580519",
+    "descripcion": "JUGO LIMON 2 / 946ML",
+    "cantidad": 1,
+    "precio_unitario": 81.73,
+    "importe": 81.73,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Bebidas",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9742,
+    "revisar": false
+   },
+   {
+    "codigo": "662126",
+    "descripcion": "PAN CERO CEROBIMBO",
+    "cantidad": 1,
+    "precio_unitario": 117.64,
+    "importe": 117.64,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Panadería",
+     "marca": "Bimbo"
+    },
+    "confianza": 0.9619,
+    "revisar": false
+   },
+   {
+    "codigo": "2683256013604",
+    "descripcion": "MOLIDA DE WA",
+    "cantidad": 1.36,
+    "precio_unitario": 305.88,
+    "importe": 415.99,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Carnes y Pescados",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9768,
+    "revisar": false
+   },
+   {
+    "codigo": "678595",
+    "descripcion": "CAFE BARISTA ORG",
+    "cantidad": 1,
+    "precio_unitario": 346.79,
+    "importe": 346.79,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Bebidas",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9724,
+    "revisar": false
+   },
+   {
+    "codigo": "589503",
+    "descripcion": "TORONJA 2.27 KG",
+    "cantidad": 1,
+    "precio_unitario": 102.19,
+    "importe": 102.19,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9749,
+    "revisar": false
+   },
+   {
+    "codigo": "2605360008758",
+    "descripcion": "ENSALADA PAL",
+    "cantidad": 0.875,
+    "precio_unitario": 193.33,
+    "importe": 169.16,
+    "elegible": true,
+    "categoria": {
+     "departamento": "Alimentos",
+     "categoria": "Frutas y Verduras",
+     "marca": "Sin marca"
+    },
+    "confianza": 0.9544,
+    "revisar": false
+   }
+  ],
+  "articulos_impresos": 14,
+  "validacion_cruzada": {
+   "ok": true,
+   "diferencia": 0.0,
+   "estilo": "real",
+   "descuento_reparado": false,
+   "total_reparado": false,
+   "testigos_total": [
+    2680.6
+   ],
+   "problemas": []
+  },
+  "correcciones": [],
+  "articulos_leidos": 14,
+  "suma_articulos": 2742.16,
+  "diferencia_vs_subtotal": 0.0,
+  "cuadra": true,
+  "estado_cuadre": "cuadra"
+ },
+ "payload": {
+  "resumen_ticket": {
+   "fecha": "4/04/2026",
+   "ticket_id": "4872",
+   "subtotal": 2742.16,
+   "iva": 66.26,
+   "total": 2680.6,
+   "sucursal": "Santa Fe",
+   "descuento": 61.56,
+   "descuentos": [],
+   "articulos": [
+    {
+     "codigo": "506802",
+     "descripcion": "AGUACATE HASS 1.5K",
+     "cantidad": 1,
+     "precio_unitario": 97.08,
+     "importe": 97.08,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.8381,
+     "revisar": true
+    },
+    {
+     "codigo": "507190",
+     "descripcion": "PIMIENTO COLOR 6PZ",
+     "cantidad": 1,
+     "precio_unitario": 102.19,
+     "importe": 102.19,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.905,
+     "revisar": false
+    },
+    {
+     "codigo": "626836",
+     "descripcion": "ATUN DOL.AG 10/140",
+     "cantidad": 1,
+     "precio_unitario": 193.34,
+     "importe": 193.34,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Carnes y Pescados",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9616,
+     "revisar": false
+    },
+    {
+     "codigo": "1652990",
+     "descripcion": "KS TOALLITAS DESEC",
+     "cantidad": 1,
+     "precio_unitario": 322.23,
+     "importe": 322.23,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Hogar",
+      "categoria": "Papel y desechables",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.9719,
+     "revisar": false
+    },
+    {
+     "codigo": "680342",
+     "descripcion": "TORTILLAS MAIZ 2KG",
+     "cantidad": 1,
+     "precio_unitario": 111.5,
+     "importe": 111.5,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Panadería",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9717,
+     "revisar": false
+    },
+    {
+     "codigo": "617805",
+     "descripcion": "QUESO OAXACA 1KG",
+     "cantidad": 1,
+     "precio_unitario": 213.8,
+     "importe": 213.8,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Lácteos",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9644,
+     "revisar": false
+    },
+    {
+     "codigo": "1377067",
+     "descripcion": "KS BARRAS 42 / 40G",
+     "cantidad": 1,
+     "precio_unitario": 305.87,
+     "importe": 305.87,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Kirkland"
+     },
+     "confianza": 0.962,
+     "revisar": false
+    },
+    {
+     "codigo": "985476",
+     "descripcion": "MINI WONTON",
+     "cantidad": 1,
+     "precio_unitario": 162.65,
+     "importe": 162.65,
+     "elegible": true,
+     "categoria": {
+      "departamento": "General",
+      "categoria": "Otros",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9337,
+     "revisar": false
+    },
+    {
+     "codigo": "580519",
+     "descripcion": "JUGO LIMON 2 / 946ML",
+     "cantidad": 1,
+     "precio_unitario": 81.73,
+     "importe": 81.73,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Bebidas",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9742,
+     "revisar": false
+    },
+    {
+     "codigo": "662126",
+     "descripcion": "PAN CERO CEROBIMBO",
+     "cantidad": 1,
+     "precio_unitario": 117.64,
+     "importe": 117.64,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Panadería",
+      "marca": "Bimbo"
+     },
+     "confianza": 0.9619,
+     "revisar": false
+    },
+    {
+     "codigo": "2683256013604",
+     "descripcion": "MOLIDA DE WA",
+     "cantidad": 1.36,
+     "precio_unitario": 305.88,
+     "importe": 415.99,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Carnes y Pescados",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9768,
+     "revisar": false
+    },
+    {
+     "codigo": "678595",
+     "descripcion": "CAFE BARISTA ORG",
+     "cantidad": 1,
+     "precio_unitario": 346.79,
+     "importe": 346.79,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Bebidas",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9724,
+     "revisar": false
+    },
+    {
+     "codigo": "589503",
+     "descripcion": "TORONJA 2.27 KG",
+     "cantidad": 1,
+     "precio_unitario": 102.19,
+     "importe": 102.19,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9749,
+     "revisar": false
+    },
+    {
+     "codigo": "2605360008758",
+     "descripcion": "ENSALADA PAL",
+     "cantidad": 0.875,
+     "precio_unitario": 193.33,
+     "importe": 169.16,
+     "elegible": true,
+     "categoria": {
+      "departamento": "Alimentos",
+      "categoria": "Frutas y Verduras",
+      "marca": "Sin marca"
+     },
+     "confianza": 0.9544,
+     "revisar": false
+    }
+   ],
+   "articulos_impresos": 14,
+   "articulos_leidos": 14,
+   "suma_articulos": 2742.16,
+   "diferencia_vs_subtotal": 0.0,
+   "cuadra": true,
+   "estado_cuadre": "cuadra",
+   "validacion_cruzada": {
+    "ok": true,
+    "diferencia": 0.0,
+    "estilo": "real",
+    "descuento_reparado": false,
+    "total_reparado": false,
+    "testigos_total": [
+     2680.6
+    ],
+    "problemas": []
+   },
+   "correcciones": [],
+   "totales_provisionales": false
+  },
+  "membresia_y_cashback": {
+   "compras_totales_sin_iva": 2614.34,
+   "cashback_generado": 52.29,
+   "remanente_para_recuperar_membresia": 547.71,
+   "progreso_reembolso_ejecutiva_porcentaje": 4.36,
+   "meta_reembolso_anual": 1200.0,
+   "costo_extra_ejecutiva": 600.0,
+   "tope_anual_recompensa": 10000.0,
+   "metas": [
+    {
+     "nombre": "cuota de ascenso",
+     "meta_reembolso": 600.0,
+     "requiere_compras_sin_iva": 30000.0,
+     "compras_acumuladas": 2614.34,
+     "faltante_compras": 27385.66,
+     "faltante_reembolso": 547.71,
+     "progreso_porcentaje": 8.71
+    },
+    {
+     "nombre": "membresía completa",
+     "meta_reembolso": 1200.0,
+     "requiere_compras_sin_iva": 60000.0,
+     "compras_acumuladas": 2614.34,
+     "faltante_compras": 57385.66,
+     "faltante_reembolso": 1147.71,
+     "progreso_porcentaje": 4.36
+    }
+   ],
+   "provisional": false
+  },
+  "gastos_por_categoria_jerarquica": [
+   {
+    "departamento": "Alimentos",
+    "total": 1951.41,
+    "categorias": [
+     {
+      "categoria": "Bebidas",
+      "total": 428.52,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 428.52
+       }
+      ]
+     },
+     {
+      "categoria": "Carnes y Pescados",
+      "total": 609.33,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 609.33
+       }
+      ]
+     },
+     {
+      "categoria": "Frutas y Verduras",
+      "total": 470.62,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 470.62
+       }
+      ]
+     },
+     {
+      "categoria": "Lácteos",
+      "total": 213.8,
+      "marcas": [
+       {
+        "marca": "Sin marca",
+        "total": 213.8
+       }
+      ]
+     },
+     {
+      "categoria": "Panadería",
+      "total": 229.14,
+      "marcas": [
+       {
+        "marca": "Bimbo",
+        "total": 117.64
+       },
+       {
+        "marca": "Sin marca",
+        "total": 111.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "departamento": "General",
+    "total": 468.52,
+    "categorias": [
+     {
+      "categoria": "Otros",
+      "total": 468.52,
+      "marcas": [
+       {
+        "marca": "Kirkland",
+        "total": 305.87
+       },
+       {
+        "marca": "Sin marca",
+        "total": 162.65
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "departamento": "Hogar",
+    "total": 322.23,
+    "categorias": [
+     {
+      "categoria": "Papel y desechables",
+      "total": 322.23,
+      "marcas": [
+       {
+        "marca": "Kirkland",
+        "total": 322.23
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
