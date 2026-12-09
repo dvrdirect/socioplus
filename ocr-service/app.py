@@ -294,8 +294,21 @@ def _documentai_document(content: bytes, mime_type: str):
         name = client.processor_path(project_id, location, processor_id)
         raw_document = documentai.RawDocument(content=content, mime_type=mime_type)
         request = documentai.ProcessRequest(name=name, raw_document=raw_document)
+        # retry=None a propósito (9 dic 2026): el reintento por omisión
+        # del cliente GAPIC reintenta el DeadlineExceeded, así que el
+        # timeout nunca llegaba al handler y la llamada se quedaba
+        # colgada minutos (timeout=0 sin respuesta en 30 s y en 302 s;
+        # timeout=1 con foto grande sin respuesta en 60 s) en vez de
+        # devolver el 504 rápido. Sin reintentos, el primer
+        # DeadlineExceeded llega al except y sale el 504 con el mensaje
+        # claro. Contrapartida: un error transitorio de Document AI
+        # (503/500) también falla rápido en vez de reintentarse; el
+        # frontend ya le dice al usuario que reintente con la misma
+        # foto, así que un fallo rápido y claro vale más que minutos
+        # colgado.
         result = client.process_document(
-            request=request, timeout=DOCUMENT_AI_TIMEOUT_SECONDS)
+            request=request, timeout=DOCUMENT_AI_TIMEOUT_SECONDS,
+            retry=None)
     except Exception as exc:  # noqa: BLE001 - el detalle va al cliente como 502
         if (_api_exceptions is not None
                 and isinstance(exc, _api_exceptions.DeadlineExceeded)):
