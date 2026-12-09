@@ -39,6 +39,11 @@ function isoToDDMMYYYY(value) {
 }
 
 // Manda la imagen a POST /ocr-parse; null si el servicio no responde.
+// Distingue el timeout ({ error: 'timeout' }) de otros fallos: el
+// backend se rinde a los 60 s con 504, y el AbortController de 90 s
+// cubre el caso en que la red se queda colgada. El que llama muestra
+// "Estamos tardando más de lo normal, intenta de nuevo" y conserva
+// la foto para reintentarlo con la misma.
 async function ocrParse(file) {
   try {
     const form = new FormData();
@@ -51,9 +56,10 @@ async function ocrParse(file) {
       signal: ctrl.signal
     });
     clearTimeout(timer);
-    if (!res.ok) return null;
+    if (!res.ok) return res.status === 504 ? { error: 'timeout' } : null;
     return await res.json();
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'AbortError') return { error: 'timeout' };
     return null;
   }
 }
@@ -152,6 +158,10 @@ export default function Tickets() {
   const photoInput = useRef(null);
   const cameraInput = useRef(null);
   const xmlInput = useRef(null);
+  // Última foto enviada: si el OCR se queda sin tiempo, el botón
+  // "Intentar de nuevo" la reenvía sin pedirle al usuario que la
+  // vuelva a elegir.
+  const lastFileRef = useRef(null);
 
   const isDemo =
     DEMO_ENABLED &&
@@ -196,6 +206,7 @@ export default function Tickets() {
 
   async function handleFile(file) {
     if (!file) return;
+    lastFileRef.current = file;
     resetState();
     if (!isImage(file) && !isXml(file)) {
       setError({ text: 'Solo puedes subir imágenes o archivos XML.', actions: null });
@@ -224,6 +235,19 @@ export default function Tickets() {
         setStep(2);
         setStatus('Leyendo tu ticket…');
         const data = await ocrParse(file);
+        if (data && data.error === 'timeout') {
+          // El backend se rindió a los 60 s (504) o la red se colgó
+          // hasta el abort de 90 s: mensaje propio y la foto se
+          // conserva en lastFileRef para reintentarlo con la misma.
+          setStep(0);
+          setStatus('');
+          setError({
+            text: 'Estamos tardando más de lo normal, intenta de nuevo.',
+            actions: 'foto',
+            retry: true
+          });
+          return;
+        }
         if (!data || !data.ticket) {
           throw new Error('ocr-sin-respuesta');
         }
@@ -390,7 +414,15 @@ export default function Tickets() {
               <p>{error.text}</p>
               {error.actions === 'foto' && (
                 <p>
-                  <button type="button" className="btn-secondary" onClick={resetState}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={
+                      error.retry
+                        ? () => handleFile(lastFileRef.current)
+                        : resetState
+                    }
+                  >
                     Intentar de nuevo
                   </button>{' '}
                   <button

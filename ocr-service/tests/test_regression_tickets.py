@@ -623,9 +623,14 @@ ARTICULOS 2
 
 
 class TestC5bProvisional(unittest.TestCase):
-    """C5b: con reparaciones sin confirmar, la base elegible de este
-    ticket NO se suma a los acumulados de membresía; se reporta aparte
-    como provisional. Sin correcciones ni fallo de validación, el
+    """C5b, ampliado (PASO 2): con reparaciones sin confirmar, con
+    validación cruzada fallida, con estado_cuadre distinto de "cuadra"
+    o con un artículo NO elegible marcado revisar, la base elegible de
+    este ticket NO se suma a los acumulados de membresía; se reporta
+    aparte como provisional. Un artículo elegible con revisar=true no
+    hace provisional al ticket (T3: AGUACATE HASS con confianza
+    0.8381): su importe no entra en la base real
+    (total − IVA − Σ no elegibles). Sin nada de lo anterior, el
     comportamiento es el de siempre."""
 
     def test_t2_payload_provisional_sin_sumar_base(self):
@@ -651,8 +656,12 @@ class TestC5bProvisional(unittest.TestCase):
         self.assertEqual(membresia["compras_totales_sin_iva"], 2614.34)
         self.assertEqual(membresia["base_provisional_este_ticket"], 2278.46)
 
-    def test_t3_y_referencia_no_son_provisionales(self):
-        for nombre, base in (("48830_2_uxiq", 2614.34), ("ref", 6404.83)):
+    def test_t3_y_t4_no_son_provisionales(self):
+        # T3 (único caso definitivo entre los de prueba) y T4: cuadran,
+        # sin correcciones ni validación fallida. T4 también es
+        # definitivo: cuadra y ningún artículo está marcado revisar.
+        for nombre, base in (("48830_2_uxiq", 2614.34),
+                             ("48837_3_zufr", 429.30)):
             payload = construir_payload(ticket(nombre), [])
             membresia = payload["membresia_y_cashback"]
             self.assertFalse(membresia["provisional"], nombre)
@@ -662,6 +671,98 @@ class TestC5bProvisional(unittest.TestCase):
                              nombre)
             self.assertFalse(
                 payload["resumen_ticket"]["totales_provisionales"], nombre)
+
+    def test_t5_provisional_por_estado_revisar_lectura(self):
+        # T5: estado revisar_lectura y JUEGO DE CAMA MAT con
+        # revisar=true y sugerencia 1185.63. Su base ($2,117.23) no se
+        # suma como definitiva: antes salía provisional=false y el
+        # cashback $42.34 se contaba sin aviso.
+        payload = construir_payload(ticket("48844_4_s9go"), [])
+        membresia = payload["membresia_y_cashback"]
+        self.assertTrue(membresia["provisional"])
+        self.assertEqual(membresia["compras_totales_sin_iva"], 0.0)
+        self.assertEqual(membresia["cashback_generado"], 0.0)
+        self.assertEqual(membresia["base_provisional_este_ticket"], 2117.23)
+        self.assertEqual(membresia["correcciones_pendientes"], [])
+        self.assertTrue(payload["resumen_ticket"]["totales_provisionales"])
+
+    def test_t1_provisional_y_no_cuadra_solo(self):
+        # T1 con las confianzas reales: estado revisar_lectura
+        # (CORDON BLEU dudoso, +$55.50). Sin confianzas, el estado es
+        # ticket_no_cuadra_solo (+$55.50) y también es provisional:
+        # el ticket impreso no suma por sí mismo.
+        for con_lineas, estado in ((True, "revisar_lectura"),
+                                   (False, "ticket_no_cuadra_solo")):
+            t = ticket("48816_0_k2j7", con_lineas=con_lineas)
+            self.assertEqual(t.get("estado_cuadre"), estado)
+            payload = construir_payload(t, [])
+            membresia = payload["membresia_y_cashback"]
+            self.assertTrue(membresia["provisional"], estado)
+            self.assertEqual(membresia["compras_totales_sin_iva"], 0.0,
+                             estado)
+            self.assertEqual(membresia["base_provisional_este_ticket"],
+                             3252.96, estado)
+            self.assertTrue(
+                payload["resumen_ticket"]["totales_provisionales"], estado)
+
+    def test_referencia_provisional_por_estado(self):
+        # La referencia 10/11 ya no es definitiva: su estado es
+        # revisar_lectura (falta el PHILIPS, diferencia −$1,431.16).
+        # Su base ($6,404.83) se reporta aparte, no se suma.
+        payload = construir_payload(ticket("ref"), [])
+        membresia = payload["membresia_y_cashback"]
+        self.assertTrue(membresia["provisional"])
+        self.assertEqual(membresia["compras_totales_sin_iva"], 0.0)
+        self.assertEqual(membresia["base_provisional_este_ticket"], 6404.83)
+        self.assertEqual(membresia["correcciones_pendientes"], [])
+        self.assertTrue(payload["resumen_ticket"]["totales_provisionales"])
+
+    def _ticket_cuadra_con_articulo_revisar(self, revisar_elegible):
+        """Ticket que cuadra con un solo artículo marcado revisar: el
+        elegible si revisar_elegible es True, el no elegible si es
+        False."""
+        return {
+            "fecha": "04/04/2026", "ticket_id": "9999",
+            "sucursal": "Santa Fe", "subtotal": 1000.00,
+            "descuento": 0.0, "total": 1000.00, "iva": 137.93,
+            "descuentos": [],
+            "articulos": [
+                {"codigo": "1", "descripcion": "PAN BLANCO",
+                 "cantidad": 1, "importe": 800.00, "elegible": True,
+                 "categoria": {"departamento": "Alimentos",
+                               "categoria": "Panadería",
+                               "marca": "Sin marca"},
+                 "revisar": revisar_elegible},
+                {"codigo": "2", "descripcion": "GASOLINA",
+                 "cantidad": 1, "importe": 200.00, "elegible": False,
+                 "categoria": {"departamento": "Servicios",
+                               "categoria": "Gasolina",
+                               "marca": "Sin marca"},
+                 "revisar": not revisar_elegible},
+            ],
+            "articulos_impresos": 2, "articulos_leidos": 2,
+            "suma_articulos": 1000.00, "diferencia_vs_subtotal": 0.0,
+            "cuadra": True, "estado_cuadre": "cuadra",
+            "validacion_cruzada": {"ok": True}, "correcciones": [],
+        }
+
+    def test_articulo_no_elegible_revisar_hace_provisional(self):
+        # El ticket cuadra, pero el artículo no elegible (gasolina)
+        # está marcado revisar: su importe se resta de la base, así
+        # que el cashback no puede ser definitivo.
+        payload = construir_payload(
+            self._ticket_cuadra_con_articulo_revisar(
+                revisar_elegible=False), [])
+        self.assertTrue(payload["membresia_y_cashback"]["provisional"])
+
+    def test_articulo_elegible_revisar_no_hace_provisional(self):
+        # Mismo ticket, pero el dudoso es el artículo elegible: su
+        # importe no entra en la base real, así que el ticket sigue
+        # siendo definitivo (es el caso de T3 / AGUACATE HASS).
+        payload = construir_payload(
+            self._ticket_cuadra_con_articulo_revisar(
+                revisar_elegible=True), [])
+        self.assertFalse(payload["membresia_y_cashback"]["provisional"])
 
     def test_validacion_fallida_sin_reparacion_tambien_provisional(self):
         # El ticket sintético de C5 (descuento 99999 sin reparación

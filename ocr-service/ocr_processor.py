@@ -1179,22 +1179,38 @@ def construir_jerarquia(tickets):
 def construir_payload(ticket_actual, historial_tickets):
     """Payload JSON completo que consume el dashboard de React.
 
-    Provisional (C5b): si el ticket trae reparaciones de totales sin
-    confirmar (campo "correcciones", C5) o su validación cruzada falló,
-    su base elegible NO se suma a los acumulados de membresía: la
-    membresía se calcula solo con el historial y la base de este
-    ticket se reporta aparte en "base_provisional_este_ticket" con
+    Provisional (C5b, ampliado PASO 2): la base elegible de este
+    ticket NO se suma a los acumulados de membresía si algo de lo que
+    alimenta el cashback no está confirmado: reparaciones de totales
+    sin confirmar (campo "correcciones", C5), validación cruzada
+    fallida, estado_cuadre distinto de "cuadra", o algún artículo NO
+    elegible marcado revisar (la base real es
+    total − IVA − Σ no elegibles, así que solo los no elegibles
+    dudosos la mueven; un artículo elegible con revisar=true no
+    cambia el número: T3 tiene AGUACATE HASS con confianza 0.8381 y
+    revisar=true, pero el ticket cuadra y su importe no entra en la
+    base, así que T3 sigue siendo el caso definitivo). La membresía
+    se calcula solo con el historial y la base de este ticket se
+    reporta aparte en "base_provisional_este_ticket" con
     "provisional": True. La pantalla de revisión es la que confirma
     los totales editados; hasta entonces el cashback mostrado no debe
-    contar valores reparados como definitivos. Sin correcciones ni
-    fallo de validación, el comportamiento es el de siempre y
-    "provisional" es False. El árbol de gastos por categoría no se
-    toca: suma importes de artículos, no totales del encabezado, así
-    que las reparaciones de C5 no lo afectan.
+    contar valores sin confirmar como definitivos. Sin nada de lo
+    anterior, el comportamiento es el de siempre y "provisional" es
+    False. El árbol de gastos por categoría no se toca: suma importes
+    de artículos, no totales del encabezado, así que las reparaciones
+    de C5 no lo afectan.
     """
     correcciones = ticket_actual.get("correcciones") or []
     validacion = ticket_actual.get("validacion_cruzada") or {}
-    provisional = bool(correcciones) or validacion.get("ok") is False
+    estado_cuadre = ticket_actual.get("estado_cuadre")
+    revisor_no_elegible = any(
+        a.get("revisar") and a.get("elegible") is False
+        for a in ticket_actual.get("articulos") or [])
+    provisional = (
+        bool(correcciones)
+        or validacion.get("ok") is False
+        or estado_cuadre != "cuadra"
+        or revisor_no_elegible)
     todos = historial_tickets + [ticket_actual]
     resumen = {k: ticket_actual[k] for k in
                ("fecha", "ticket_id", "subtotal", "iva", "total")}

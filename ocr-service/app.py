@@ -118,6 +118,13 @@ def parse(req: ParseRequest):
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 
+# Timeout del llamado a Document AI (60 s): el backend se rinde ANTES
+# que el frontend (AbortController a 90 s), y devuelve 504 con un
+# mensaje claro en vez de dejar que el usuario espere hasta el abort
+# genérico. Si Document AI se vuelve más lento de forma sostenida,
+# este es el número a ajustar (no el del frontend).
+DOCUMENT_AI_TIMEOUT_SECONDS = 60
+
 ALLOWED_MIME_TYPES = {
     "image/jpeg",
     "image/jpg",  # no estándar, pero algunos clientes lo mandan
@@ -260,7 +267,8 @@ async def _leer_imagen_validada(file: UploadFile) -> tuple[bytes, str]:
 def _documentai_document(content: bytes, mime_type: str):
     """Llama a Document AI (Enterprise Document OCR) y devuelve el
     documento procesado. 503 si no está configurado o falta la
-    librería; 502 si Document AI devuelve un error."""
+    librería; 502 si Document AI devuelve un error; 504 si tarda más
+    de DOCUMENT_AI_TIMEOUT_SECONDS (60 s)."""
     project_id, location, processor_id = _documentai_config()
     # Import perezoso: sin la librería el módulo importa igual y solo
     # /ocr y /ocr-parse responden 503; el resto sigue funcionando.
@@ -275,12 +283,29 @@ def _documentai_document(content: bytes, mime_type: str):
             ),
         )
     try:
+        from google.api_core import exceptions as _api_exceptions
+    except ImportError:  # pragma: no cover - es dependencia de documentai
+        _api_exceptions = None
+    try:
         client = documentai.DocumentProcessorServiceClient()
         name = client.processor_path(project_id, location, processor_id)
         raw_document = documentai.RawDocument(content=content, mime_type=mime_type)
         request = documentai.ProcessRequest(name=name, raw_document=raw_document)
-        result = client.process_document(request=request, timeout=120)
+        result = client.process_document(
+            request=request, timeout=DOCUMENT_AI_TIMEOUT_SECONDS)
     except Exception as exc:  # noqa: BLE001 - el detalle va al cliente como 502
+        if (_api_exceptions is not None
+                and isinstance(exc, _api_exceptions.DeadlineExceeded)):
+            # 504 claro, no un 503 genérico: el servicio tardó más de
+            # 60 s; el frontend muestra "intenta de nuevo" y conserva
+            # la foto para reintentarlo con la misma.
+            raise HTTPException(
+                status_code=504,
+                detail=(
+                    "Document AI tardó demasiado (más de 60 s). "
+                    "Intenta de nuevo con la misma foto."
+                ),
+            )
         raise HTTPException(
             status_code=502,
             detail=f"Document AI devolvió un error: {exc}",
