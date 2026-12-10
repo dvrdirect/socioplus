@@ -1,6 +1,6 @@
 # Runbook — Despliegue canario del OCR (puerto 8001 → 8000) con rollback
 
-Rama: `fix/ocr-reporte-5-tickets` (HEAD remoto `bd3f5cfbbe32` 9 dic 2026: código OCR `3bf3006` + provisional `25ab132` + timeouts `e2fd903` + backend/frontend PASO 3 + mensaje 504 dinámico `0807464` + token del canary en el frontend `79a8bd5` + timeout legible del entorno `b8768a5` + prueba unitaria `2916afb`. El canary en el 8001 corre la imagen `socioplus-ocr:fix-ocr` con etiqueta git-sha `bd3f5cfbbe32`, contenedor `d7d77a555d59`, en modo timeout=1 (ver la sección de la ronda de la tarde).
+Rama: `fix/ocr-reporte-5-tickets` (HEAD remoto `1df9694c3e45` 9 dic 2026 noche: todo lo anterior + arreglo de reintentos `9f8f8af` (`retry=None`, prueba `test_documentai_retry.py`). El canary en el 8001 corre la imagen `socioplus-ocr:fix-ocr` (ID `8e8245caeb64`, etiqueta git-sha `1df9694c3e45`), contenedor `f87fbe5be5d8`, en modo normal 60 s (sin la variable de timeout). Ver la sección "Ronda 9 dic 2026 (noche) — retry=None, 504 probado en vivo, repeticiones y latencia".
 Servicio: `socioplus-ocr` (FastAPI, `ocr-service/`, contenedor Docker).
 VM: `socioplus-vm` (Debian 12, e2-micro, 1 GB RAM + 1 GB swap), IP `34.56.126.3`, proyecto `socioplus-mx`, zona `us-central1-a`.
 
@@ -349,3 +349,48 @@ JSON guardados en `ocr-service/test-canary-2026-12-09/` (`8001-*.json`, `8000-ro
 - Las dos tareas de navegador (la antigua en cloud 1 y la nueva en cloud 2) se reanudaron a la vez cuando Daniel inició sesión, y trabajaron en paralelo sobre la misma VM: compartieron /tmp/grande.jpg (una lo regeneró mientras la otra lo leía), el contenedor `ocr-timeout0-test` (una lo creó a las 23:08 UTC y la otra lo reutilizó; la primera lo borró en su limpieza) y la sesión SSH (el sitio devolvió `site_in_use` dos veces). Las mediciones de tiempo son propias de cada tarea, pero el entorno era compartido. **Lección: no lanzar dos tareas de VM en paralelo; una sola a la vez.**
 - Limpieza verificada al final: no quedan contenedores de prueba; /tmp/grande.jpg y /tmp/pequena.jpg borrados. Canary `d7d77a555d59` sigue en timeout=1 (falta recrearlo con 60). Producción intacta (8000 Up 5 días, api Up 5 días). `prev-ffbfcb0` (`ad4bf2607b26`) existe. Sin merge a main.
 - **Prueba del frontend**: sigue pendiente. Bloqueada por el service worker de producción en los perfiles de la nube (cloud 1 y cloud 2: la página de pruebas redirige a la landing de producción). No se creó la cuenta de prueba (crear una en la landing de producción habría sido incorrecto). Perfil nuevo "Canary" creado (ID `pfbba2a9e388b`, limpio, sin SW) para intentarlo ahí. En el perfil del teléfono la página canary sí cargaba.
+
+## Ronda 9 dic 2026 (noche) — retry=None, 504 probado en vivo, repeticiones y latencia
+
+### Arreglo de reintentos (autorizado por Daniel 17:27 CST)
+- `app.py`, `_documentai_document`: `client.process_document(request=request, timeout=DOCUMENT_AI_TIMEOUT_SECONDS, retry=None)`. El reintento por omisión del cliente GAPIC tragaba el `DeadlineExceeded` y reintentaba minutos, así que el 504 nunca salía rápido. Sin reintentos, el primer `DeadlineExceeded` llega al handler y sale el 504 con el mensaje dinámico. Contrapartida: un error transitorio de Document AI (503/500) también falla rápido en vez de reintentarse; el frontend ya le dice al usuario que reintente con la misma foto.
+- Pruebas nuevas: `tests/test_documentai_retry.py` (3 tests: `process_document` recibe `retry=None` + timeout; `DeadlineExceeded` → 504 con "más de N s"; otro error → 502). Suite OCR **72/72**. Commit local `9f8f8af`, remoto `1df9694c3e45`.
+
+### 504 PROBADO EN VIVO (9 dic 2026, ~17:48 CST)
+- Imagen reconstruida en la VM desde el HEAD nuevo: `docker build` 11 s (capas en caché), ID `8e8245caeb64`, etiqueta git-sha `1df9694c3e45`.
+- Canary recreado con la imagen nueva y `-e DOCUMENT_AI_TIMEOUT_SECONDS=1` (contenedor `504d7a35559a`).
+- POST de 7.7 MB (3000×4000 PIL, 8 070 818 bytes) por `/ocr-parse-canary` → **HTTP 504 en 1.479163 s**, mensaje exacto: `{"detail":"Document AI tardó demasiado (más de 1 s). Intenta de nuevo con la misma foto."}` El arreglo funcionó.
+
+### Canary final con 60 s (9 dic 2026, ~17:50 CST)
+- Contenedor `f87fbe5be5d8`, imagen `8e8245caeb64` (etiqueta git-sha `1df9694c3e45`), SIN `-e DOCUMENT_AI_TIMEOUT_SECONDS` (por omisión 60). Verificado: `docker inspect` sin TIMEOUT en el entorno, `/health` 200, `docker ps` canary Up en 127.0.0.1:8001, producción 8000 Up 5 días, api 4000 Up 5 días, `prev-ffbfcb0` (`ad4bf2607b26`) presente, sin contenedores de prueba. `/tmp/grande.jpg` limpio.
+- nginx: `grep -n "client_max_body_size"` da **exactamente 2 líneas** (22 y 77), una por location del canary, sin duplicados. Producción `/ocr-parse` sigue con el límite de 1 MB (decisión de Daniel, sin tocar).
+
+### Repeticiones T2/T3/T5/T1 en el canary con 60 s (9 dic 2026, ~18:00–18:56 CST)
+Fotos subidas a la VM (`~/canary-test/`). Todas HTTP 200. Nota de campos: el JSON no tiene un campo literal `base_elegible`; para los provisionales la base es `base_provisional_este_ticket` y para T3 (que cuadra) es `compras_totales_sin_iva`. El campo `diferencia` es 0.0 en los 4; la diferencia relevante es `diferencia_vs_subtotal`, que coincide con lo esperado.
+
+| | T2 | T3 | T5 | T1 |
+|---|---|---|---|---|
+| HTTP / tiempo | 200 / 13.82 s (primera llamada tras reposo; las siguientes ~0.7–1.0 s) | 200 / 0.91 s | 200 / 1.00 s | 200 / 0.79 s |
+| estado_cuadre | revisar_lectura | cuadra | revisar_lectura | revisar_lectura |
+| diferencia_vs_subtotal | +100.00 | 0.00 | +10000.02 | +55.50 |
+| provisional | sí | no | sí | sí |
+| base | 2278.46 | 2614.34 | 2117.23 | 3252.96 |
+| total / subtotal / IVA | 2643.00 / 2703.75 / 364.54 | 2680.60 / 2742.16 / 66.26 | 2456.00 / 2512.42 / 338.77 | 3393.75 / 3462.64 / 140.79 |
+
+- **T5 +10000.02 NO es un bug nuevo**: es el error conocido del JUEGO DE CAMA MAT leído como $11,185.65 en vez de $1,185.63 (diferencia $10,000.02). El ticket queda correctamente provisional con la sugerencia 1,185.63 sin aplicar. T5 es provisional=true en esta ronda (la regla C5b del PASO 2 lo marca por estado ≠ "cuadra"), a diferencia de la tabla vieja de la primera ronda donde era false.
+- T1 queda revisar_lectura a +55.50 (crudo); ticket_no_cuadra_solo a +55.00 solo tras corregir CORDON BLEU en la pantalla de revisión (verificado por aritmética local, no por POST).
+
+### Latencia intercalada (9 dic 2026, ~18:56 CST)
+4 corridas por foto por puerto, ~5 s entre llamadas. Canary (60 s, imagen nueva) vs producción (medida desde el sandbox en la misma ronda):
+
+| | T2 mediana | T3 mediana | T5 mediana |
+|---|---|---|---|
+| Canary 8001 | 0.70 s (0.74, 0.70, 0.66, 0.70) | 0.82 s (0.90, 0.96, 0.71, 0.73) | 0.68 s (0.69, 0.67, 0.63, 0.83) |
+| Producción 8000 | 2.64 s (16.82, 2.56, 2.73, 1.84; el 16.82 es arranque en frío) | 1.66 s (2.69, 1.47, 1.85, 1.36) | 2.08 s (3.00, 2.01, 1.46, 2.16) |
+
+El canary es claramente más rápido que producción en las 3 fotos en estas corridas. La latencia la domina Document AI; no hay regresión por el código nuevo.
+
+### Prueba del frontend — SIGUE PENDIENTE (9 dic 2026, ~18:56 CST)
+- Incógnito (Ctrl+Mayús+N) no abrió ventana nueva en el navegador de la nube; la tarea no puede cambiar al perfil limpio "Canary" (`pfbba2a9e388b`) desde sus herramientas. No se creó la cuenta `canary-prueba-20261209@socioplus.test`, no se pegó el token, no se subió t2-grande.jpg, no se observó el mensaje "Estamos tardando más de lo normal, intenta de nuevo." ni la pantalla de revisión; no se guardó nada en producción.
+- El mensaje del frontend está verificado solo por código (`AbortController` 90 s > backend 60 s; `ocrParse` distingue 504/AbortError → `{ error: 'timeout' }` → mensaje + foto conservada + "Intentar de nuevo"). Para observarlo en vivo hace falta el perfil limpio o el teléfono de Daniel (ahí la página sí carga; él lee el token de Cloud Shell y lo pega).
+- **Pendientes que NO bloquean el cambio del 8000**: prueba del frontend en vivo, HEIC de iPhone/Android, el seguimiento de "Mi panel" (`dashboardPayload.js` sigue sumando provisionales), y el despliegue del backend/frontend nuevos (PASO 3) que es lo que activa la protección de cashback provisional en la app. Cambiar solo el 8000 mejora los números del OCR; la protección completa requiere el backend nuevo.
